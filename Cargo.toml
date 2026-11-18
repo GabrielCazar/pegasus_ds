@@ -3,7 +3,12 @@ resolver = "2"
 members = [
     "crates/protocol",
     "crates/domain",
+    "crates/pegasus-core",
+    "crates/pegasus-ldap",
+    "crates/pegasus-sys",
+    "crates/pegasus-integration",
     "services/pegasusd",
+    "clients/pegasusds-install",
 ]
 
 [workspace.package]
@@ -13,6 +18,7 @@ rust-version = "1.85"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("carlio"))'] }
 
 [workspace.lints.clippy]
 all = "warn"

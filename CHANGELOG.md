@@ -5,6 +5,11 @@ Mudanças relevantes do Pegasus DS serão registradas aqui conforme
 
 ## [Não lançado]
 
+### Adicionado
+- Crates base `pegasus-core`, `pegasus-ldap`, `pegasus-sys` e `pegasus-integration`, ainda sem serviços de produção.
+- Interface `KernelAbi`, flags de integração opt-in, backend de cache nulo e fallback standalone.
+- Gerador de configuração `pegasusds-install`, inventário `KERNEL_CONTRACT.md` e relatório STRIDE inicial.
+
 ### Alterado
 - Projeto relicenciado sob GNU GPL versão 3 (GPL-3.0-only); repositório destinado a ser público.
 

@@ -23,6 +23,11 @@ impl AccountName {
     ///
     /// Esta validação não substitui normalização Unicode nem as regras finais
     /// de identificadores LDAP, que serão definidas na fase de protocolo.
+    ///
+    /// # Errors
+    ///
+    /// Retorna [`AccountNameError`] quando o nome está vazio, excede o limite
+    /// definido ou contém caracteres de controle/separadores de caminho.
     pub fn parse(value: impl Into<String>) -> Result<Self, AccountNameError> {
         let value = value.into();
         if value.trim().is_empty() {

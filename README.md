@@ -13,6 +13,9 @@ não estão implementados; não há compatibilidade de produção declarada.
 - `crates/protocol`: tipos e contratos internos versionados.
 - `crates/domain`: tipos básicos e regras puras de identidade.
 - `services/pegasusd`: ponto de entrada do serviço em ring 3.
+- `crates/pegasus-core`, `crates/pegasus-ldap`, `crates/pegasus-sys` e `crates/pegasus-integration`: fronteiras iniciais, sem suporte de produção.
+- `KERNEL_CONTRACT.md` e `docs/SECURITY_REPORT.md`: requisitos pendentes e estado de segurança.
+- `clients/pegasusds-install`: gerador de configuração para revisão; não instala units.
 - `docs/IMPLEMENTATION_PHASES.md`: fases, entregáveis e critérios de avanço.
 - `progress/html/index.html`: painel interativo de progresso local.
 - `AGENTS.md`: contrato técnico e regras de contribuição.

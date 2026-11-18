@@ -5,9 +5,5 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
-[dependencies]
-pegasus-domain = { path = "../../crates/domain" }
-pegasus-protocol = { path = "../../crates/protocol" }
-
 [lints]
 workspace = true

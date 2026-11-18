@@ -11,6 +11,8 @@ AD DS é declarada como entregue apenas por existir o scaffold.
 - [x] Criar roadmap e painel de progresso.
 - [ ] Definir licença final, política de releases, proprietários e CI inicial.
 - [ ] Adicionar configuração versionada de `cargo-deny` e SBOM.
+- [x] Criar crates-base de sistema, core, LDAP e integração com contratos pendentes explicitados.
+- [x] Registrar inventário de syscall requerido e análise STRIDE inicial.
 
 **Saída:** builds locais reproduzíveis, governança aprovada e pipeline básico.
 
