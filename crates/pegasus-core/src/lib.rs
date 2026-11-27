@@ -2,6 +2,8 @@
 //! Núcleo userspace sem acesso direto ao sistema operacional.
 
 pub use pegasus_domain as domain;
+mod directory;
+pub use directory::*;
 
 /// Estado de inicialização do core, sem afirmar prontidão de produção.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

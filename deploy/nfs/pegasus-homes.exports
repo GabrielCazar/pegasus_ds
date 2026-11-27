@@ -1,0 +1,2 @@
+# Substitua a rede reservada de documentação pela rede dos clientes gerenciados.
+/srv/pegasus/homes 192.0.2.0/24(rw,sync,root_squash,no_subtree_check,fsid=0,sec=krb5p,xprtsec=mtls)

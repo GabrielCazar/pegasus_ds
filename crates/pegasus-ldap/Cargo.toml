@@ -7,6 +7,7 @@ rust-version.workspace = true
 
 [dependencies]
 pegasus-protocol = { path = "../protocol" }
+pegasus-core = { path = "../pegasus-core" }
 
 [lints]
 workspace = true

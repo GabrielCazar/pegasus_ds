@@ -1,4 +1,5 @@
 /target/
+pegasus-ci.cdx.json
 **/*.swp
 .env
 .env.*

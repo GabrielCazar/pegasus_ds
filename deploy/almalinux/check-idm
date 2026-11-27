@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+fail() {
+    printf 'check-idm: %s\n' "$*" >&2
+    exit 1
+}
+
+[[ $# = 4 ]] || fail 'uso: check-idm <servidor-fqdn> <realm> <base-dn> <usuário>'
+server=$1 realm=$2 base=$3 account=$4
+[[ $server =~ ^[a-z0-9][a-z0-9.-]*[a-z0-9]$ && $server = *.* ]] || fail 'servidor inválido'
+[[ $realm =~ ^[A-Z0-9][A-Z0-9.-]*[A-Z0-9]$ && $realm = *.* ]] || fail 'realm inválido'
+[[ $account =~ ^[a-z_][a-z0-9_.-]*$ ]] || fail 'usuário inválido'
+ca=/etc/ipa/ca.crt
+[[ -r $ca ]] || fail 'CA IdM ausente'
+temp=$(mktemp -d)
+trap 'rm -rf -- "$temp"' EXIT
+export KRB5CCNAME="FILE:$temp/ccache"
+export LDAPTLS_CACERT=$ca LDAPTLS_REQCERT=demand LDAPTLS_PROTOCOL_MIN=3.4
+
+timeout 15 openssl s_client -brief -connect "$server:636" -servername "$server" \
+    -verify_hostname "$server" -verify_return_error -CAfile "$ca" -tls1_3 </dev/null
+kinit "$account@$realm"
+klist -s
+kvno "ldap/$server@$realm"
+ldapsearch -LLL -N -Y GSSAPI -H "ldaps://$server" -o nettimeout=10 \
+    -l 10 -s sub -b "$base" "(uid=$account)" uid > "$temp/ldap"
+grep -Fxq "uid: $account" "$temp/ldap" || fail 'a conta não foi encontrada pelo LDAP autenticado'
+id "$account"
+printf '%s\n' 'TLS 1.3, ticket Kerberos, LDAP com GSSAPI e resolução NSS passaram.'

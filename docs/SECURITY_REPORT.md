@@ -15,6 +15,15 @@ implementa rede, credenciais, persistência ou autenticação.
 | Denial of service | flood, parser caro, abuso de bind | limites, timeout, rate limit, backpressure e fuzz; não implementado |
 | Elevation of privilege | serviço root ou IPC privilegiado | usuário dedicado, capabilities temporárias, sandbox e fail-closed; não implementado |
 
+## Login KDE Plasma via SDDM/Linux-PAM
+
+O fluxo está especificado em [ADR 0002](adr/0002-login-kde-sddm-pam.md). O
+SDDM usa a pilha Linux-PAM do host; o Pegasus ainda não possui backend Kerberos,
+resolução de identidade ou módulo PAM. Não habilitar a flag `pam_hook` nem
+alterar `/etc/pam.d/sddm`: a indisponibilidade do backend deve falhar fechada e
+a recuperação por conta local precisa ser demonstrada antes de qualquer
+empacotamento instalável.
+
 ## Checklist de hardening
 
 - [ ] `unsafe` limitado a fronteira aprovada e allowlist revisada.

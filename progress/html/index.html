@@ -1,93 +1,117 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101827">
-  <title>Pegasus DS — Progresso</title>
-  <style>
-    :root { color-scheme: dark; --bg:#0b1220; --panel:#131e30; --line:#26364e; --text:#e8eef8; --muted:#9aabc2; --accent:#70d6b1; --blue:#83b8ff; }
-    * { box-sizing:border-box; }
-    body { margin:0; background:radial-gradient(ellipse at 85% 0,#18334a 0,transparent 38%),var(--bg); color:var(--text); font:16px/1.55 system-ui,sans-serif; }
-    main { width:min(100% - 32px,1050px); margin:48px auto 80px; }
-    header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:20px; margin-bottom:28px; }
-    .eyebrow { color:var(--accent); font-size:.78rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; }
-    h1 { margin:.2rem 0; font-size:clamp(2rem,6vw,3.5rem); line-height:1.08; }
-    p { color:var(--muted); }
-    .summary { min-width:190px; padding:16px 18px; border:1px solid var(--line); border-radius:16px; background:#101a2a; }
-    .summary strong { display:block; font-size:1.6rem; }
-    .bar { height:8px; margin-top:10px; overflow:hidden; border-radius:9px; background:#26364e; }
-    .bar span { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--blue)); transition:width .25s; }
-    .toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:24px 0; }
-    select,button { border:1px solid var(--line); border-radius:10px; padding:9px 12px; background:var(--panel); color:var(--text); font:inherit; }
-    button { cursor:pointer; } button:hover,select:hover { border-color:var(--blue); }
-    .hint { margin-left:auto; font-size:.84rem; }
-    .phases { display:grid; gap:14px; }
-    article { padding:20px; border:1px solid var(--line); border-radius:16px; background:linear-gradient(145deg,#152237,#101827); }
-    article[data-status="concluida"] { border-color:#2c665a; }
-    .phase-head { display:flex; align-items:flex-start; gap:14px; }
-    .number { display:grid; flex:0 0 38px; height:38px; place-items:center; border-radius:12px; background:#213650; color:var(--blue); font-weight:800; }
-    h2 { margin:0; font-size:1.15rem; } .phase-copy { flex:1; }
-    .status { display:inline-block; margin-top:5px; color:var(--accent); font-size:.8rem; font-weight:700; }
-    ul { padding-left:22px; color:#cad5e5; } li { padding:3px 0; }
-    .toggle { display:flex; align-items:center; gap:8px; white-space:nowrap; color:var(--muted); font-size:.86rem; }
-    input { accent-color:var(--accent); width:17px; height:17px; }
-    footer { margin-top:26px; color:var(--muted); font-size:.85rem; }
-    a { color:var(--blue); }
-    @media(max-width:600px) { main{margin-top:28px}.summary{width:100%}.toggle{margin-left:52px} }
-    @media(prefers-reduced-motion:reduce) { *,*::before,*::after{scroll-behavior:auto!important;transition:none!important} }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pegasus DS — mapa de progresso</title>
+<style>
+:root { color-scheme:dark; background:#10151d; color:#edf3f8; font:16px/1.5 system-ui,sans-serif; }
+* { box-sizing:border-box; }
+body { margin:0; background:radial-gradient(ellipse at 80% 0,#263b48,transparent 36rem); }
+main { width:min(94%,84rem); margin:auto; padding:3rem 0; }
+h1 { margin:0; font-size:clamp(2.4rem,6vw,4.6rem); line-height:1.1; }
+h2 { margin:1.6rem 0 .65rem; }
+p { color:#b8c8d7; }
+a { color:#9bdcff; }
+nav { display:flex; flex-wrap:wrap; gap:.5rem 1.2rem; }
+.completion,.phase,.dependency { background:#19222e; border:1px solid #344254; border-radius:12px; padding:1rem; }
+.completion { margin-top:1.7rem; }
+.completion h2 { margin:0; }
+progress { width:100%; accent-color:#67d5b5; }
+.map { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,30rem),1fr)); gap:.75rem; align-items:start; }
+summary { cursor:pointer; }
+summary span { float:right; color:#b8c8d7; margin-left:.5rem; }
+ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:.5rem; padding:0; margin:.8rem 0 0; list-style:none; }
+li { background:#202b38; border:1px solid #455668; border-radius:8px; padding:.65rem; overflow-wrap:anywhere; }
+.registrada { background:#17483e; border-color:#4aa990; }
+small { display:block; color:#ffcf8a; }
+.registrada small { color:#b1f2db; }
+pre { overflow:auto; }
+</style>
 </head>
 <body>
 <main>
-  <header>
-    <div><div class="eyebrow">Roadmap do projeto</div><h1>Pegasus DS</h1><p>Fases de implementação do serviço corporativo de diretório.</p></div>
-    <section class="summary" aria-live="polite"><span>Progresso das fases</span><strong id="progress-label">0 de 8 concluídas</strong><div class="bar" role="progressbar" aria-label="Progresso das fases" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><span id="progress-bar"></span></div></section>
-  </header>
-  <div class="toolbar"><label for="filter">Exibir:</label><select id="filter"><option value="todas">Todas as fases</option><option value="pendentes">Pendentes</option><option value="concluidas">Concluídas</option></select><button id="reset" type="button">Limpar progresso local</button><span class="hint">Estados ficam salvos neste navegador.</span></div>
-  <section class="phases" id="phases" aria-label="Fases do projeto"></section>
-  <footer>O progresso marcado aqui é pessoal e local; não atualiza o roadmap versionado. Consulte <a href="../../docs/IMPLEMENTATION_PHASES.md">IMPLEMENTATION_PHASES.md</a> para critérios e entregas oficiais. Integração de kernel segue as aprovações de <a href="../../AGENTS.md">AGENTS.md</a>.</footer>
+<header>
+<h1>Pegasus DS</h1>
+<p>Fases e tarefas do serviço de diretório e identidade para CarlIO OS.</p>
+<nav aria-label="Navegação do painel">
+<a href="#fases">Mapa de fases</a><a href="#dependencias">Dependências</a>
+<a href="../../docs/IMPLEMENTATION_PHASES.md">Roadmap</a>
+<a href="../../docs/OFFLINE_BUNDLE.md">Pacote offline e base CarlIO OS</a>
+<a href="../../../progress/pegasus-fs.html">Painel do Pegasus FS</a>
+<a href="../../../progress/index.html">Painel geral do Patmos</a>
+</nav>
+</header>
+<section class="completion" aria-labelledby="completion">
+<h2 id="completion">15 de 44 tarefas registradas · 34%</h2>
+<p>As marcações do roadmap incluem decisões de projeto e entregas de código. Cada fase tem critérios de saída próprios.</p>
+<progress value="15" max="44" aria-labelledby="completion"></progress>
+</section>
+<section id="fases">
+<h2>Mapa de fases</h2>
+<div class="map"><details class="phase" id="fase-0" open>
+<summary><strong>Fase 0 · Fundação e governança (em andamento)</strong> <span>7/8</span></summary>
+<ul><li class="registrada"><small>Registrada</small>Criar workspace Rust, toolchain estável fixada por versão e crates sem `unsafe`.</li><li class="registrada"><small>Registrada</small>Definir contrato de contribuição e fonte do kernel CarlIO OS.</li><li class="registrada"><small>Registrada</small>Criar roadmap e painel de progresso.</li><li class="registrada"><small>Registrada</small>Definir licença final, política de releases, proprietários e CI inicial.</li><li class="registrada"><small>Registrada</small>Adicionar configuração versionada de `cargo-deny` e geração de SBOM no CI.</li><li class="pendente"><small>Pendente</small>Validar auditoria e geração de SBOM na primeira execução completa do CI.</li><li class="registrada"><small>Registrada</small>Criar crates-base de sistema, core, LDAP e integração com contratos pendentes explicitados.</li><li class="registrada"><small>Registrada</small>Registrar inventário de syscall requerido e análise STRIDE inicial.</li></ul>
+</details><details class="phase" id="fase-1" open>
+<summary><strong>Fase 1 · Domínio de identidade e armazenamento</strong> <span>6/11</span></summary>
+<ul><li class="registrada"><small>Registrada</small>Definir modelo de domínio, identificadores estáveis, grupos e atributos (ADR 0007).</li><li class="registrada"><small>Registrada</small>Especificar autorização, ciclo de vida e invariantes de auditoria (ADR 0003).</li><li class="registrada"><small>Registrada</small>Propor diretório `/var/lib/pegasusds` em volume ext4 dedicado; Core usa APIs userspace (ADR 0001).</li><li class="registrada"><small>Registrada</small>Registrar PostgreSQL como candidato transacional e LUKS2/gestão equivalente para criptografia em repouso (ADR 0001; seleção/integração pendentes).</li><li class="registrada"><small>Registrada</small>Definir systemd como gerenciador Linux base e registrar unidade de referência com dependência da montagem (ADR 0001).</li><li class="pendente"><small>Pendente</small>Validar unidade, usuário/grupo, hardening e falha fechada em host de teste; integrar instalação/atualização no `pegasusds-install`.</li><li class="pendente"><small>Pendente</small>Aprovar backend após benchmark, revisão de dependências e desenho de migrações/recuperação.</li><li class="registrada"><small>Registrada</small>Validar checkpoint local de diagnóstico com restauração de papéis e rejeição de gravação parcial.</li><li class="pendente"><small>Pendente</small>Definir gestão/rotação/recuperação de chaves e retenção operacional.</li><li class="pendente"><small>Pendente</small>Implementar autorização SELinux para objetos do diretório e validar política e confinamento em VM AlmaLinux enforcing (ADR 0008).</li><li class="pendente"><small>Pendente</small>Criar testes de propriedades e cenários de concorrência.</li></ul>
+</details><details class="phase" id="fase-2" open>
+<summary><strong>Fase 2 · LDAP v3 e API de diretório</strong> <span>0/3</span></summary>
+<ul><li class="pendente"><small>Pendente</small>Especificar subconjunto LDAP suportado, schema, controles e limites.</li><li class="pendente"><small>Pendente</small>Implementar parser limitado, TLS 1.3 obrigatório e autorização por operação.</li><li class="pendente"><small>Pendente</small>Criar suíte de conformidade, interoperabilidade e fuzzing.</li></ul>
+</details><details class="phase" id="fase-3" open>
+<summary><strong>Fase 3 · Autenticação e descoberta</strong> <span>2/6</span></summary>
+<ul><li class="registrada"><small>Registrada</small>Registrar Kerberos v5 como protocolo de autenticação de usuários alvo; TLS 1.3 para canais externos, GSSAPI como mecanismo LDAP candidato e mTLS para replicação (ADR 0001).</li><li class="pendente"><small>Pendente</small>Implementar Kerberos v5/GSSAPI e ciclo de vida seguro de tickets; a decisão registrada não representa suporte implementado.</li><li class="registrada"><small>Registrada</small>Definir SDDM/Linux-PAM como ponto futuro de login para sessões KDE Plasma e registrar gates de segurança (ADR 0002; sem módulo instalável).</li><li class="pendente"><small>Pendente</small>Implementar autenticação Kerberos e resolução/autorização de contas locais antes do adaptador PAM; manter ativação desabilitada até testes em VM e revisão.</li><li class="pendente"><small>Pendente</small>Publicar descoberta DNS/SRV e integrar sincronização NTP monitorada.</li><li class="pendente"><small>Pendente</small>Definir rotação de chaves, mitigação de replay e recuperação de nós.</li></ul>
+</details><details class="phase" id="fase-4" open>
+<summary><strong>Fase 4 · Administração, políticas e clientes</strong> <span>0/4</span></summary>
+<ul><li class="pendente"><small>Pendente</small>Definir API administrativa autenticada, auditada e de escopo limitado.</li><li class="pendente"><small>Pendente</small>Criar agente CarlIO em userspace para receber políticas assinadas.</li><li class="pendente"><small>Pendente</small>Implementar atualização atômica, rollback e comportamento offline explícito.</li><li class="pendente"><small>Pendente</small>Avaliar SMB 3.x como serviço isolado, conforme requisitos e ameaças.</li></ul>
+</details><details class="phase" id="fase-5" open>
+<summary><strong>Fase 5 · Replicação e alta disponibilidade</strong> <span>0/3</span></summary>
+<ul><li class="pendente"><small>Pendente</small>Definir consistência, conflitos, quorum, recuperação e limites de atraso.</li><li class="pendente"><small>Pendente</small>Proteger replicação entre nós com mTLS e identidades distintas.</li><li class="pendente"><small>Pendente</small>Executar testes de caos e recuperação de desastre.</li></ul>
+</details><details class="phase" id="fase-6" open>
+<summary><strong>Fase 6 · Integração opcional com CarlIO Kernel Bridge</strong> <span>0/5</span></summary>
+<ul><li class="pendente"><small>Pendente</small>Primeiro comprovar que APIs userspace do CarlIO OS não atendem ao caso.</li><li class="pendente"><small>Pendente</small>Propor ADR e contrato IPC versionado; validar a API na revisão do kernel.</li><li class="pendente"><small>Pendente</small>Obter aprovação humana explícita antes de qualquer alteração em `src/kernel_bridge/`.</li><li class="pendente"><small>Pendente</small>Limitar `unsafe` à allowlist aprovada e submeter a dois revisores.</li><li class="pendente"><small>Pendente</small>Testar em VMs CarlIO descartáveis e realizar auditoria de segurança.</li></ul>
+</details><details class="phase" id="fase-7" open>
+<summary><strong>Fase 7 · Endurecimento e lançamento</strong> <span>0/4</span></summary>
+<ul><li class="pendente"><small>Pendente</small>Completar testes e2e, fuzzing contínuo, SBOM, assinatura e proveniência.</li><li class="pendente"><small>Pendente</small>Mapear evidências e lacunas para LGPD e ISO/IEC 27001.</li><li class="pendente"><small>Pendente</small>Fazer revisão externa de segurança e publicar matriz de compatibilidade.</li><li class="pendente"><small>Pendente</small>Definir SLOs, resposta a incidentes, backup e ciclo de suporte.</li></ul>
+</details></div>
+</section>
+<section id="dependencias">
+<h2>Árvore de dependências</h2>
+<details class="dependency" open>
+<summary>Workspace Cargo · todos os alvos e features</summary>
+<pre>pegasus-core v0.1.0 (crates/pegasus-core)
+├── pegasus-domain v0.1.0 (crates/domain)
+└── pegasus-protocol v0.1.0 (crates/protocol)
+
+pegasus-domain v0.1.0 (crates/domain)
+
+pegasus-integration v0.1.0 (crates/pegasus-integration)
+
+pegasus-ldap v0.1.0 (crates/pegasus-ldap)
+├── pegasus-core v0.1.0 (crates/pegasus-core) (*)
+└── pegasus-protocol v0.1.0 (crates/protocol)
+
+pegasus-protocol v0.1.0 (crates/protocol)
+
+pegasus-sys v0.1.0 (crates/pegasus-sys)
+
+pegasusd v0.1.0 (services/pegasusd)
+├── pegasus-core v0.1.0 (crates/pegasus-core) (*)
+├── pegasus-ldap v0.1.0 (crates/pegasus-ldap) (*)
+└── rustix v1.1.4
+    ├── bitflags v2.13.2
+    ├── errno v0.3.15
+    │   ├── libc v0.2.191
+    │   └── windows-sys v0.61.2
+    │       └── windows-link v0.2.1
+    ├── libc v0.2.191
+    ├── linux-raw-sys v0.12.1
+    └── windows-sys v0.61.2 (*)
+
+pegasusds-install v0.1.0 (clients/pegasusds-install)</pre>
+<p><a href="../../docs/diagrams/dependencies.md">Pré-requisitos da base ao lançamento</a></p>
+</details>
+</section>
 </main>
-<script>
-  const phases = [
-    { id:0, title:'Fundação e governança', state:'Em andamento', items:['Workspace Rust inicial e crates seguras','Contrato técnico e fonte CarlIO OS registrados','Definir licença, responsáveis e CI inicial','Adicionar auditoria de dependências e SBOM'] },
-    { id:1, title:'Domínio de identidade e armazenamento', state:'Planejada', items:['Modelo de identidades, grupos e atributos','Autorização e invariantes de auditoria','Armazenamento transacional e migrações','Criptografia em repouso e gestão de chaves'] },
-    { id:2, title:'LDAP v3 e API de diretório', state:'Planejada', items:['Definir schema, controles e limites suportados','Implementar parser, TLS 1.3 e autorização','Conformidade, interoperabilidade e fuzzing'] },
-    { id:3, title:'Autenticação e descoberta', state:'Planejada', items:['Kerberos v5 e ciclo de vida de tickets','DNS/SRV e sincronização NTP monitorada','Rotação de chaves e mitigação de replay'] },
-    { id:4, title:'Administração, políticas e clientes', state:'Planejada', items:['API administrativa limitada e auditada','Agente CarlIO em userspace','Políticas assinadas, atualização atômica e rollback','Avaliar SMB 3.x conforme requisitos'] },
-    { id:5, title:'Replicação e alta disponibilidade', state:'Planejada', items:['Consistência, conflitos e recuperação','Replicação mTLS entre nós','Testes de caos e recuperação de desastre'] },
-    { id:6, title:'Integração opcional com CarlIO Kernel Bridge', state:'Planejada · requer aprovação', items:['Demonstrar necessidade além das APIs userspace','ADR, contrato IPC e validação da API CarlIO','Aprovação humana antes de editar kernel_bridge','Allowlist unsafe, dois revisores e testes em VM'] },
-    { id:7, title:'Endurecimento e lançamento', state:'Planejada', items:['E2E, fuzzing contínuo, SBOM e proveniência','Evidências LGPD e ISO/IEC 27001','Revisão externa e matriz de compatibilidade','SLOs, incidentes, backup e suporte'] }
-  ];
-  const key='pegasus-ds-progress-v1';
-  let done = new Set(JSON.parse(localStorage.getItem(key) || '[]'));
-  const root=document.querySelector('#phases');
-  function render(){
-    const filter=document.querySelector('#filter').value;
-    root.replaceChildren();
-    phases.filter(p=>filter==='todas'||(filter==='concluidas')===done.has(p.id)).forEach(p=>{
-      const card=document.createElement('article'); card.dataset.status=done.has(p.id)?'concluida':'pendente';
-      const head=document.createElement('div'); head.className='phase-head';
-      const n=document.createElement('div'); n.className='number'; n.textContent=String(p.id).padStart(2,'0');
-      const copy=document.createElement('div'); copy.className='phase-copy';
-      const title=document.createElement('h2'); title.textContent=p.title;
-      const status=document.createElement('span'); status.className='status'; status.textContent=done.has(p.id)?'Concluída neste navegador':p.state;
-      copy.append(title,status); head.append(n,copy);
-      const label=document.createElement('label'); label.className='toggle';
-      const check=document.createElement('input'); check.type='checkbox'; check.checked=done.has(p.id); check.setAttribute('aria-label',`Marcar fase ${p.id}: ${p.title} como concluída`);
-      check.addEventListener('change',()=>{check.checked?done.add(p.id):done.delete(p.id);localStorage.setItem(key,JSON.stringify([...done]));render()});
-      label.append(check,document.createTextNode('Concluída'));
-      head.append(label); card.append(head);
-      const ul=document.createElement('ul'); p.items.forEach(item=>{const li=document.createElement('li');li.textContent=item;ul.append(li)}); card.append(ul); root.append(card);
-    });
-    const count=done.size, total=phases.length, pct=Math.round(count/total*100);
-    document.querySelector('#progress-label').textContent=`${count} de ${total} concluídas (${pct}%)`;
-    document.querySelector('#progress-bar').style.width=`${pct}%`;
-    const bar=document.querySelector('[role="progressbar"]');bar.setAttribute('aria-valuemax',total);bar.setAttribute('aria-valuenow',count);
-  }
-  document.querySelector('#filter').addEventListener('change',render);
-  document.querySelector('#reset').addEventListener('click',()=>{done.clear();localStorage.removeItem(key);render()});
-  render();
-</script>
 </body>
 </html>

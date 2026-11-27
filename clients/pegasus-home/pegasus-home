@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+fail() {
+    printf 'pegasus-home: %s\n' "$*" >&2
+    exit 1
+}
+
+usage() {
+    fail 'uso: pegasus-home sync <home-remoto-montado> | offline'
+}
+
+(( EUID != 0 )) || fail 'execute como o usuário dono do home'
+cache=${XDG_DATA_HOME:-"$HOME/.local/share"}/pegasus-home
+[[ $cache = /* ]] || fail 'o caminho da cópia local deve ser absoluto'
+
+case ${1:-} in
+    offline)
+        [[ $# = 1 ]] || usage
+        [[ -L "$cache/current" && -d "$cache/current" ]] || fail 'nenhuma cópia offline disponível'
+        printf '%s\n' "$cache/current"
+        ;;
+    sync)
+        [[ $# = 2 ]] || usage
+        source_dir=$(realpath -e -- "$2")
+        [[ -d "$source_dir" ]] || fail 'o home remoto deve ser um diretório'
+
+        mount_identity() {
+            local mount_id filesystem options
+            read -r mount_id filesystem options < <(
+                findmnt --first-only --noheadings --raw --output ID,FSTYPE,OPTIONS \
+                    --types cifs,smb3,nfs,nfs4 --mountpoint "$source_dir"
+            ) || return 1
+            case "$filesystem" in
+                cifs|smb3)
+                    [[ ,$options, = *,sec=krb5,* && ,$options, = *,seal,* ]] || return 1
+                    ;;
+                nfs|nfs4)
+                    [[ ,$options, = *,sec=krb5p,* && ,$options, = *,xprtsec=mtls,* ]] || return 1
+                    ;;
+                *) return 1 ;;
+            esac
+            printf '%s\n' "$mount_id"
+        }
+
+        mount_before=$(mount_identity) || fail 'a montagem do home deve usar SMB com Kerberos e seal, ou NFS com krb5p e mTLS'
+        mkdir -p -m 700 -- "$cache"
+        [[ ! -L "$cache" && -O "$cache" && $(stat -c %a -- "$cache") = 700 ]] ||
+            fail 'o diretório da cópia deve pertencer ao usuário e ter modo 0700'
+        cache=$(realpath -e -- "$cache")
+        case "$cache/" in
+            "$source_dir/"*) fail 'a cópia deve ficar fora do home de rede' ;;
+        esac
+        cache_type=$(findmnt --noheadings --raw --output FSTYPE --target "$cache")
+        case "$cache_type" in
+            ext4|xfs|btrfs|zfs|f2fs) ;;
+            *) fail 'a cópia exige armazenamento local ext4, XFS, Btrfs, ZFS ou F2FS' ;;
+        esac
+        exec 9>"$cache/.lock"
+        flock -n 9 || fail 'já existe uma sincronização em andamento'
+
+        cd -- "$source_dir"
+        [[ $(mount_identity) = "$mount_before" ]] || fail 'a montagem mudou'
+        staging=$(mktemp -d -- "$cache/.staging.XXXXXXXXXX")
+        trap 'rm -rf -- "$staging"' EXIT
+        mkdir -- "$staging/data"
+        rsync -rtpx --omit-dir-times --chmod=Du=rwx,Dgo=,Fu=rw,Fgo= -- ./ "$staging/data/" >&2
+        [[ $(mount_identity) = "$mount_before" ]] || fail 'a montagem mudou durante a cópia'
+
+        snapshot="$cache/snapshot-${staging##*.}"
+        mv -T -- "$staging/data" "$snapshot"
+        ln -s -- "${snapshot##*/}" "$staging/current"
+        mv -Tf -- "$staging/current" "$cache/current"
+        printf '%s\n' "$cache/current"
+        ;;
+    *) usage ;;
+esac

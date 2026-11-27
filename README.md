@@ -8,6 +8,13 @@ Este repositório contém o scaffold inicial do workspace Rust e um roadmap. LDA
 Kerberos, armazenamento persistente, replicação e integração de kernel ainda
 não estão implementados; não há compatibilidade de produção declarada.
 
+O desenho proposto para armazenamento e autenticação está em
+[`docs/adr/0001-persistencia-e-autenticacao.md`](docs/adr/0001-persistencia-e-autenticacao.md):
+volume ext4 dedicado em `/var/lib/pegasusds`, candidato PostgreSQL, criptografia
+de bloco com LUKS2 ou equivalente, TLS 1.3, Kerberos v5 e mTLS entre nós. A
+unidade systemd de referência está em `deploy/systemd/pegasusd.service`. Essas
+configurações ainda não são consumidas pelo binário nem instaladas pelo gerador.
+
 ## Estrutura inicial
 
 - `crates/protocol`: tipos e contratos internos versionados.
@@ -17,7 +24,8 @@ não estão implementados; não há compatibilidade de produção declarada.
 - `KERNEL_CONTRACT.md` e `docs/SECURITY_REPORT.md`: requisitos pendentes e estado de segurança.
 - `clients/pegasusds-install`: gerador de configuração para revisão; não instala units.
 - `docs/IMPLEMENTATION_PHASES.md`: fases, entregáveis e critérios de avanço.
-- `progress/html/index.html`: painel interativo de progresso local.
+- `progress/html/index.html`: mapa de fases, tarefas e dependências.
+- `docs/OFFLINE_BUNDLE.md`: inventário offline e revisão de referência CarlIO OS.
 - `AGENTS.md`: contrato técnico e regras de contribuição.
 
 ## Requisitos e execução
@@ -28,10 +36,13 @@ Instale a toolchain Rust indicada em `rust-toolchain.toml` e execute na raiz:
 cargo run -p pegasusd
 ```
 
-Para abrir o painel, sirva a raiz do repositório por HTTP (por exemplo,
-`python3 -m http.server 8000`) e acesse `/progress/html/`. O painel não precisa de
-dependências externas; as marcações são guardadas apenas no `localStorage` do
-navegador e não alteram o roadmap oficial.
+Abra `progress/html/index.html` no navegador. Para atualizar o painel a partir
+do roadmap e do lockfile, execute `python3 scripts/update-progress.py`.
+
+## Documentação do projeto
+
+- [Roadmap](ROADMAP.md) e [changelog](CHANGELOG.md).
+- [Contribuição](CONTRIBUTING.md) e [código de conduta](CODE_OF_CONDUCT.md).
 
 ## Licença
 

@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+fail() {
+    printf 'install-idm: %s\n' "$*" >&2
+    exit 1
+}
+
+fqdn() {
+    [[ ${#1} -le 253 && $1 =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$ ]]
+}
+
+[[ $# = 3 ]] || fail 'uso: install-idm server|plasma <domínio-dns> <fqdn-servidor>'
+role=$1 domain=$2 server=$3
+[[ $role = server || $role = plasma ]] || fail 'papel inválido'
+fqdn "$domain" && fqdn "$server" && [[ $server = *."$domain" ]] ||
+    fail 'informe um domínio DNS e um servidor dentro desse domínio'
+(( EUID == 0 )) || fail 'execute como root'
+source /etc/os-release
+[[ $ID = almalinux && ${VERSION_ID%%.*} = 9 ]] || fail 'este perfil exige AlmaLinux 9'
+[[ -t 0 ]] || fail 'a instalação solicita credenciais em um terminal interativo'
+
+host=$(hostname -f)
+fqdn "$host" && [[ $host = *."$domain" ]] || fail 'configure o hostname e DNS antes de instalar'
+[[ ! -e /etc/ipa/default.conf ]] || fail 'já existe configuração IdM neste host'
+
+realm=${domain^^}
+common=(--domain "$domain" --realm "$realm" --hostname "$host")
+case "$role" in
+    server)
+        [[ $host = "$server" ]] || fail 'o FQDN do host deve ser o do servidor IdM'
+        dnf install ipa-server ipa-server-dns ipa-healthcheck bind-utils openssl openldap-clients krb5-workstation
+        ipa-server-install "${common[@]}" --setup-dns
+        ipa-healthcheck --failures-only
+        ;;
+    plasma)
+        [[ $host != "$server" ]] || fail 'use uma estação separada do servidor'
+        dnf install dnf-plugins-core epel-release ipa-client sssd-tools krb5-workstation openldap-clients openssl
+        dnf config-manager --set-enabled crb
+        dnf group install 'KDE Plasma Workspaces'
+        ipa-client-install "${common[@]}" --server "$server" --mkhomedir
+
+        conf=/etc/sssd/conf.d/90-pegasus-idm.conf
+        install -d -m 0750 -- /etc/sssd/conf.d
+        temp=$(mktemp /etc/sssd/conf.d/.pegasus.XXXXXXXX)
+        trap 'rm -f -- "$temp"' EXIT
+        cat > "$temp" <<CONFIG
+[domain/$domain]
+access_provider = ipa
+cache_credentials = false
+cached_auth_timeout = 0
+krb5_validate = true
+krb5_store_password_if_offline = false
+CONFIG
+        ln -T -- "$temp" "$conf"
+        if ! sssctl config-check; then
+            unlink -- "$conf"
+            fail 'perfil SSSD rejeitado; revise o ingresso antes de ativar o SDDM'
+        fi
+        systemctl restart sssd
+        printf '%s\n' 'Estação ingressada. Valide HBAC, MFA e recuperação local antes de ativar o SDDM.'
+        ;;
+esac

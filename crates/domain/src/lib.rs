@@ -57,3 +57,45 @@ impl fmt::Debug for AccountName {
         f.debug_tuple("AccountName").field(&self.0).finish()
     }
 }
+
+/// Papel provisionado pelo operador para uma identidade de diretório.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum DirectoryRole {
+    /// Permite leitura e comparação da própria entrada.
+    #[default]
+    Member,
+    /// Permite leitura e comparação de qualquer entrada.
+    Reader,
+    /// Permite leitura e manutenção de entradas dentro do diretório.
+    Administrator,
+}
+
+/// Ação sobre uma entrada do diretório.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum DirectoryAction {
+    /// Ler a entrada.
+    Read,
+    /// Comparar um atributo da entrada.
+    Compare,
+    /// Adicionar uma conta com papel inicial de membro.
+    Add,
+    /// Modificar atributos editáveis da entrada.
+    Modify,
+    /// Excluir uma conta com papel de membro.
+    Delete,
+}
+
+impl DirectoryRole {
+    /// Decide por ação e pelo vínculo entre a identidade e a entrada alvo.
+    #[must_use]
+    pub const fn allows(self, action: DirectoryAction, own_entry: bool) -> bool {
+        match action {
+            DirectoryAction::Read | DirectoryAction::Compare => {
+                own_entry || matches!(self, Self::Reader | Self::Administrator)
+            }
+            DirectoryAction::Add | DirectoryAction::Modify | DirectoryAction::Delete => {
+                matches!(self, Self::Administrator)
+            }
+        }
+    }
+}
