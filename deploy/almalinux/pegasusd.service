@@ -1,0 +1,27 @@
+[Unit]
+Description=Diretório local Pegasus DS
+BindsTo=srv-pegasusds.mount
+After=srv-pegasusds.mount
+RequiresMountsFor=/srv/pegasusds
+
+[Service]
+Type=exec
+User=pegasusds
+Group=pegasusds
+EnvironmentFile=/etc/pegasusds/pegasusd.env
+RuntimeDirectory=pegasusds
+RuntimeDirectoryMode=0750
+ExecStart=/usr/local/bin/pegasusd serve /srv/pegasusds ${PEGASUS_LUKS_UUID} /run/pegasusds/directory.sock $PEGASUS_UID_BINDINGS
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+UMask=0077
+LimitCORE=0
+MemorySwapMax=0
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/pegasusds /run/pegasusds
+ProtectHome=yes
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

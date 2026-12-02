@@ -2,6 +2,8 @@
 //! Núcleo userspace sem acesso direto ao sistema operacional.
 
 pub use pegasus_domain as domain;
+#[cfg(feature = "sqlite")]
+pub use pegasus_storage as storage;
 
 /// Estado de inicialização do core, sem afirmar prontidão de produção.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

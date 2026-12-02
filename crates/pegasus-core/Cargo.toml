@@ -5,8 +5,12 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
+[features]
+sqlite = ["dep:pegasus-storage"]
+
 [dependencies]
 pegasus-domain = { path = "../domain" }
+pegasus-storage = { path = "../storage", optional = true }
 
 [lints]
 workspace = true
