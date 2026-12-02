@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! Fronteira planejada para `LDAPv3` e transporte TLS.
+//! Decodificação limitada de requisições `LDAPv3`.
 
 /// Porta LDAP cleartext/StartTLS padrão.
 pub const LDAP_PORT: u16 = 389;
@@ -21,6 +21,12 @@ pub enum LdapOperation {
     Extended,
 }
 
-/// A crate ainda não processa mensagens ou estabelece TLS.
+/// Marcador legado da API inicial, mantido para compatibilidade de código-fonte.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct NotImplemented;
+
+mod wire;
+
+pub use wire::{
+    AttributeSelection, DecodeError, MAX_FRAME_LEN, Message, Request, Search, decode, frame_len,
+};
