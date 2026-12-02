@@ -2,17 +2,31 @@
 
 ## Estado e requisito de ABI
 
-Este documento é um inventário de requisitos, não uma declaração de suporte.
-O repositório consultável indicado pelo projeto não forneceu uma especificação
-verificável de ABI ou de interface de cache durante esta mudança. Não foram
-inventados números de syscall nem caminhos de dispositivo. `pegasus-sys`
-atualmente expõe apenas os tipos de fronteira e declara todos os recursos como
-indisponíveis. O mínimo de ABI desejado é **1.0** (`REQUIRED_CARLIO_ABI`), mas
-essa versão é provisória e não foi negociada com o CarlIO OS.
+O inventário abaixo descreve o checkout versionado do Pegasus DS em
+`51d72ef`. Nesse checkout, `pegasus-sys` expõe tipos de fronteira e retorna
+indisponibilidade. O valor **1.0** em `REQUIRED_CARLIO_ABI` é provisório e
+a negociação com o kernel permanece pendente.
+
+## Contrato consultado e prova de desenvolvimento
+
+No checkout CarlIO OS `abab0a7e0fc894a83cb3600e376b68f6b337f7e4`,
+o [contrato da ABI](../carlio-os/docs/KERNEL_ABI.md) e o
+[protocolo do dircache](../carlio-os/docs/DIRCACHE_PROTOCOL.md) documentam
+as interfaces de referência. A prova executou um ELF estático de
+`pegasusd --dircache` em CPL3 com UID 1000 e tabela
+`/etc/pegasusds/identities.tsv`. O daemon respondeu pelo socket
+`AF_UNIX SOCK_SEQPACKET`. O teste verificou recusa de tabela alternativa
+e de registro do endpoint por cliente sem autorização, além da liberação
+do endpoint na parada. O relatório registra BIOS e UEFI no QEMU local e
+no NAS. [Evidência do perfil de serviço](../carlio-os/reports/validacao-dircache.md#validação-do-pegasusd-no-perfil-de-serviço)
+
+O ELF foi compilado de uma árvore de desenvolvimento do Pegasus DS baseada
+em `51d72ef`. A homologação exige fixar a revisão do daemon e da imagem
+do kernel, reproduzir os testes e documentar as chamadas efetivamente usadas.
 
 ## Inventário
 
-| Interface | Uso pretendido | Estado neste commit |
+| Interface | Uso pretendido | Estado em `51d72ef` |
 |---|---|---|
 | `openat`, `read`, `write`, `close`, `fsync`, `renameat2`, `statx` | arquivos e commit durável do backend | não invocados |
 | `mmap`, `munmap`, `mprotect` | nenhuma necessidade inicial; só após justificativa | não invocados |

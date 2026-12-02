@@ -1,21 +1,31 @@
 # Relatório de segurança inicial
 
-**Escopo:** revisão do scaffold e dos novos pontos de extensão; não é auditoria
-nem evidência de que um servidor LDAP seguro foi entregue. O serviço ainda não
-implementa rede, credenciais, persistência ou autenticação.
+**Escopo.** O pegasusd atende IPC local Linux com credenciais de conexão do
+kernel, associação UID → identidade, autorização por operação e auditoria
+transacional. LDAP em rede e auditoria externa permanecem abertos.
+[Diretório transacional](adr/0001-diretorio-transacional.md) ·
+[Criptografia em repouso](adr/0002-criptografia-em-repouso.md) ·
+[Autenticação IPC](adr/0003-autenticacao-ipc-linux.md)
 
 ## STRIDE
 
 | Risco | Exemplo | Controle requerido / estado |
 |---|---|---|
 | Spoofing | cliente falsifica identidade LDAP, PAM ou integração | mTLS/SASL e identidade por requisição; não implementado |
-| Tampering | alteração de DIT, política ou cache | ACL, integridade transacional, validação do canal; não implementado |
-| Repudiation | operação sem autoria confiável | JSON estruturado com request-id e trilha protegida; não implementado |
+| Tampering | alteração de DIT, política ou cache | IPC local com credencial do kernel e transações autorizadas; protocolos de rede pendentes |
+| Repudiation | operação sem autoria confiável | evento local com correlação e commit atômico; exportação segregada pendente |
 | Information disclosure | senha em memória/log, busca não autorizada | zeroize, TLS 1.3, ACL e minimização; não implementado |
-| Denial of service | flood, parser caro, abuso de bind | limites, timeout, rate limit, backpressure e fuzz; não implementado |
-| Elevation of privilege | serviço root ou IPC privilegiado | usuário dedicado, capabilities temporárias, sandbox e fail-closed; não implementado |
+| Denial of service | flood, parser caro, abuso de bind | quadro limitado e timeout no IPC; rate limit, backpressure e fuzz pendentes |
+| Elevation of privilege | serviço root ou IPC privilegiado | daemon recusa UID root e volume inesperado; sandbox e política SELinux a homologar |
 
 ## Checklist de hardening
+
+O CarlIO OS registrou uma prova do perfil de serviço com UID dedicado, recusa
+de substituição da tabela de identidades, recusa de registro do endpoint por
+cliente sem autorização e liberação do endpoint na parada. O binário veio de
+uma árvore de desenvolvimento. A homologação com revisões fixadas, os limites
+de recursos do serviço e os controles do LDAP permanecem em aberto.
+[Validação do perfil de serviço](../../carlio-os/reports/validacao-dircache.md#validação-do-pegasusd-no-perfil-de-serviço)
 
 - [ ] `unsafe` limitado a fronteira aprovada e allowlist revisada.
 - [ ] TLS 1.3 rustls; StartTLS/LDAPS e validação de certificados testados.

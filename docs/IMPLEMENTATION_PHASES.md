@@ -1,15 +1,16 @@
 # Fases de implementação do Pegasus DS
 
-Este roadmap divide a entrega em etapas verificáveis. O estado inicial é
-**planejado**; nenhuma capacidade de protocolo, produção ou compatibilidade com
-AD DS é declarada como entregue apenas por existir o scaffold.
+Em 27/11/2026, **0 de 8 fases** atendem aos critérios de saída. A fundação
+está em andamento. O checkout atual valida a base no host, e o CarlIO OS
+registra provas de desenvolvimento para as fases 1 e 6.
 
 ## Fase 0 — Fundação e governança (em andamento)
 
 - [x] Criar workspace Rust, toolchain fixada em stable e crates sem `unsafe`.
 - [x] Definir contrato de contribuição e fonte do kernel CarlIO OS.
 - [x] Criar roadmap e painel de progresso.
-- [ ] Definir licença final, política de releases, proprietários e CI inicial.
+- [x] Fixar a licença em [GPL-3.0-only](../LICENSE).
+- [ ] Definir política de releases, proprietários e CI inicial.
 - [ ] Adicionar configuração versionada de `cargo-deny` e SBOM.
 - [x] Criar crates-base de sistema, core, LDAP e integração com contratos pendentes explicitados.
 - [x] Registrar inventário de syscall requerido e análise STRIDE inicial.
@@ -18,19 +19,28 @@ AD DS é declarada como entregue apenas por existir o scaffold.
 
 ## Fase 1 — Domínio de identidade e armazenamento
 
-- [ ] Definir modelo de domínio, identificadores estáveis, grupos e atributos.
-- [ ] Especificar autorização, ciclo de vida e invariantes de auditoria.
-- [ ] Selecionar armazenamento transacional e desenhar migrações/recuperação.
-- [ ] Definir criptografia em repouso, gestão/rotação de chaves e retenção.
-- [ ] Criar testes de propriedades e cenários de concorrência.
+O daemon Linux oferece IPC local autenticado sobre o diretório persistente.
+A prova anterior em CPL3 cobriu o diretório em memória. A homologação de
+destino segue o [perfil AlmaLinux](../deploy/almalinux/README.md).
+
+- [x] Implementar identidades, IDs estáveis, grupos diretos e atributos validados.
+- [x] Especificar e implementar autorização local, ciclo de vida e invariantes de auditoria. [ADR 0001](adr/0001-diretorio-transacional.md)
+- [x] Implementar armazenamento SQLite e migrações atômicas, validados com dados sintéticos no host. [Crate e testes](../crates/storage/README.md)
+- [x] Definir o perfil de criptografia em repouso, custódia, rotação e recuperação de chaves. [ADR 0002](adr/0002-criptografia-em-repouso.md)
+- [x] Integrar a autenticação local Linux e o backend ao daemon. [Protocolo IPC v1](protocols/local-ipc-v1.md)
+- [ ] Aprovar retenção e homologar a trilha externa.
+- [ ] Homologar criptografia, rotação, backup e recuperação transacional no volume de destino.
+- [ ] Completar testes de propriedades e cobertura do domínio. A concorrência do provisionamento já tem regressão automatizada.
 
 **Saída:** operações locais determinísticas e persistência recuperável, sem
 exposição de credenciais em texto plano.
 
-## Fase 2 — LDAP v3 e API de diretório
+## Fase 2 — LDAP v3 e API de diretório (em andamento)
+
+- [x] Entregar o decodificador BER limitado das requisições iniciais. [Perfil e testes](protocols/ldap-v3-wire.md)
 
 - [ ] Especificar subconjunto LDAP suportado, schema, controles e limites.
-- [ ] Implementar parser limitado, TLS 1.3 e autorização por operação.
+- [ ] Integrar enquadramento de sessão, respostas, TLS 1.3 e autorização por operação.
 - [ ] Criar suíte de conformidade, interoperabilidade e fuzzing.
 
 **Saída:** consultas e operações documentadas com evidências de conformidade.
@@ -62,6 +72,12 @@ exposição de credenciais em texto plano.
 
 ## Fase 6 — Integração opcional com CarlIO Kernel Bridge
 
+O perfil de serviço do CarlIO OS executou `pegasusd --dircache` em CPL3 em
+BIOS e UEFI. O resultado cobre consulta ao cache e ciclo de vida do daemon
+em imagem de diagnóstico. A homologação com revisões fixadas, NSS/PAM
+e os requisitos para avaliar uma ponte adicional seguem abaixo e no
+[contrato de kernel](../KERNEL_CONTRACT.md).
+
 - [ ] Primeiro comprovar que APIs userspace do CarlIO OS não atendem ao caso.
 - [ ] Propor ADR e contrato IPC versionado; validar a API na revisão do kernel.
 - [ ] Obter aprovação humana explícita antes de qualquer alteração em
@@ -79,6 +95,20 @@ exposição de credenciais em texto plano.
 - [ ] Definir SLOs, resposta a incidentes, backup e ciclo de suporte.
 
 **Saída:** release com escopo de compatibilidade declarado e operação suportável.
+
+## Evidências de validação
+
+| Escopo | Resultado | Evidência |
+| --- | --- | --- |
+| Fase 1 em desenvolvimento, host Linux com SQLite 3.54.0 | Testes da biblioteca cobrem reabertura e ciclo de vida, recusa e falha de auditoria, migração com rollback e provisionamento concorrente. | [Testes de armazenamento](../crates/storage/src/tests.rs) · [Validação dos tipos](../crates/domain/src/lib.rs) |
+| Pegasus DS versionado, `51d72efbc849e9d39079d8c40d1410192ef0f4b7` | Em 27/11/2026, `cargo fmt --check`, `cargo test --workspace --all-features --offline` (5 testes) e `cargo clippy --offline --workspace --all-targets --all-features -- -D warnings` passaram no host. | Comandos reproduzíveis na raiz do Pegasus DS. |
+| Diagnóstico de diretório em memória, árvore de desenvolvimento baseada em `51d72ef` | Operações de diretório em CPL3 e saída zero via `execve` em BIOS e UEFI. | [Relatório](../../carlio-os/reports/fechamento-carlioos-pegasus.md#base-do-kernel-validada-em-2026-11-27) · [BIOS](../../carlio-os/reports/logs/guardas-20261127-pegasus-ds-bios.log) · [UEFI](../../carlio-os/reports/logs/guardas-20261127-pegasus-ds-uefi.log) |
+| Adaptador SEQPACKET e daemon, árvore de desenvolvimento baseada em `51d72ef` | 16 testes do workspace no host. Em cada combinação de acelerador (QEMU/TCG local e QEMU/KVM no NAS) e firmware (BIOS e UEFI), o serviço respondeu a seis consultas e passou por dois ciclos de início e parada. | [Log do host](../../carlio-os/reports/logs/revisao-host-pegasus.log) · [Relatório do perfil de serviço](../../carlio-os/reports/validacao-dircache.md#validação-do-pegasusd-no-perfil-de-serviço) |
+
+Os relatórios de integração estão no checkout do CarlIO OS em
+`abab0a7e0fc894a83cb3600e376b68f6b337f7e4`. Para homologar a integração,
+publique a revisão exata do daemon e vincule o binário e os logs à revisão
+do kernel usada na imagem. Registre a matriz no relatório de integração.
 
 ## Critérios de avanço
 

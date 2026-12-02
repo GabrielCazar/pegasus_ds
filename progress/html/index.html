@@ -42,21 +42,32 @@
 <main>
   <header>
     <div><div class="eyebrow">Roadmap do projeto</div><h1>Pegasus DS</h1><p>Fases de implementação do serviço corporativo de diretório.</p></div>
-    <section class="summary" aria-live="polite"><span>Progresso das fases</span><strong id="progress-label">0 de 8 concluídas</strong><div class="bar" role="progressbar" aria-label="Progresso das fases" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><span id="progress-bar"></span></div></section>
+    <section class="summary" aria-live="polite"><span>Acompanhamento pessoal</span><strong id="progress-label">0 de 8 marcadas</strong><div class="bar" role="progressbar" aria-label="Fases marcadas neste navegador" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><span id="progress-bar"></span></div></section>
   </header>
+  <article aria-labelledby="verified-progress">
+    <h2 id="verified-progress">Progresso versionado em 27/11/2026</h2>
+    <p><strong>0 de 8 fases concluídas.</strong> A fundação está em andamento.</p>
+    <ul>
+      <li>Checkout <code>51d72ef</code> com formatação, cinco testes e Clippy aprovados no host.</li>
+      <li>Diretório em memória validado em CPL3, em BIOS e UEFI, com uma árvore de desenvolvimento.</li>
+      <li>Daemon de desenvolvimento validado no perfil dircache do CarlIO OS, em BIOS e UEFI no QEMU local e no NAS.</li>
+    </ul>
+    <p>Próximos gates: fixar as revisões da integração, homologar o serviço e validar persistência transacional.</p>
+    <a href="../../docs/IMPLEMENTATION_PHASES.md#evidências-de-validação">Ver revisões e evidências</a>
+  </article>
   <div class="toolbar"><label for="filter">Exibir:</label><select id="filter"><option value="todas">Todas as fases</option><option value="pendentes">Pendentes</option><option value="concluidas">Concluídas</option></select><button id="reset" type="button">Limpar progresso local</button><span class="hint">Estados ficam salvos neste navegador.</span></div>
   <section class="phases" id="phases" aria-label="Fases do projeto"></section>
   <footer>O progresso marcado aqui é pessoal e local; não atualiza o roadmap versionado. Consulte <a href="../../docs/IMPLEMENTATION_PHASES.md">IMPLEMENTATION_PHASES.md</a> para critérios e entregas oficiais. Integração de kernel segue as aprovações de <a href="../../AGENTS.md">AGENTS.md</a>.</footer>
 </main>
 <script>
   const phases = [
-    { id:0, title:'Fundação e governança', state:'Em andamento', items:['Workspace Rust inicial e crates seguras','Contrato técnico e fonte CarlIO OS registrados','Definir licença, responsáveis e CI inicial','Adicionar auditoria de dependências e SBOM'] },
-    { id:1, title:'Domínio de identidade e armazenamento', state:'Planejada', items:['Modelo de identidades, grupos e atributos','Autorização e invariantes de auditoria','Armazenamento transacional e migrações','Criptografia em repouso e gestão de chaves'] },
-    { id:2, title:'LDAP v3 e API de diretório', state:'Planejada', items:['Definir schema, controles e limites suportados','Implementar parser, TLS 1.3 e autorização','Conformidade, interoperabilidade e fuzzing'] },
+    { id:0, title:'Fundação e governança', state:'Em andamento', items:['Workspace Rust, contrato técnico e licença GPL-3.0-only definidos','Definir política de releases, responsáveis e CI inicial','Adicionar auditoria de dependências e SBOM'] },
+    { id:1, title:'Domínio de identidade e armazenamento', state:'Diagnóstico validado', items:['Completar modelo de identidades, grupos e atributos','Especificar autorização e invariantes de auditoria','Implementar armazenamento transacional e migrações','Definir criptografia em repouso e gestão de chaves'] },
+    { id:2, title:'LDAP v3 e API de diretório', state:'Em andamento', items:['Decodificador BER inicial com limites e testes','Definir schema e integrar sessão, respostas, TLS 1.3 e autorização','Conformidade, interoperabilidade e fuzzing'] },
     { id:3, title:'Autenticação e descoberta', state:'Planejada', items:['Kerberos v5 e ciclo de vida de tickets','DNS/SRV e sincronização NTP monitorada','Rotação de chaves e mitigação de replay'] },
     { id:4, title:'Administração, políticas e clientes', state:'Planejada', items:['API administrativa limitada e auditada','Agente CarlIO em userspace','Políticas assinadas, atualização atômica e rollback','Avaliar SMB 3.x conforme requisitos'] },
     { id:5, title:'Replicação e alta disponibilidade', state:'Planejada', items:['Consistência, conflitos e recuperação','Replicação mTLS entre nós','Testes de caos e recuperação de desastre'] },
-    { id:6, title:'Integração opcional com CarlIO Kernel Bridge', state:'Planejada · requer aprovação', items:['Demonstrar necessidade além das APIs userspace','ADR, contrato IPC e validação da API CarlIO','Aprovação humana antes de editar kernel_bridge','Allowlist unsafe, dois revisores e testes em VM'] },
+    { id:6, title:'Integração opcional com CarlIO Kernel Bridge', state:'Dircache de desenvolvimento validado', items:['Homologar o perfil de serviço com revisões fixadas','Demonstrar necessidade de uma ponte adicional','ADR, contrato IPC e validação da API CarlIO','Aprovação humana, allowlist unsafe, dois revisores e testes em VM'] },
     { id:7, title:'Endurecimento e lançamento', state:'Planejada', items:['E2E, fuzzing contínuo, SBOM e proveniência','Evidências LGPD e ISO/IEC 27001','Revisão externa e matriz de compatibilidade','SLOs, incidentes, backup e suporte'] }
   ];
   const key='pegasus-ds-progress-v1';
@@ -81,7 +92,7 @@
       const ul=document.createElement('ul'); p.items.forEach(item=>{const li=document.createElement('li');li.textContent=item;ul.append(li)}); card.append(ul); root.append(card);
     });
     const count=done.size, total=phases.length, pct=Math.round(count/total*100);
-    document.querySelector('#progress-label').textContent=`${count} de ${total} concluídas (${pct}%)`;
+    document.querySelector('#progress-label').textContent=`${count} de ${total} marcadas (${pct}%)`;
     document.querySelector('#progress-bar').style.width=`${pct}%`;
     const bar=document.querySelector('[role="progressbar"]');bar.setAttribute('aria-valuemax',total);bar.setAttribute('aria-valuenow',count);
   }
