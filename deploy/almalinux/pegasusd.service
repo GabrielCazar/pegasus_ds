@@ -12,6 +12,7 @@ EnvironmentFile=/etc/pegasusds/pegasusd.env
 RuntimeDirectory=pegasusds
 RuntimeDirectoryMode=0750
 ExecStart=/usr/local/bin/pegasusd serve /srv/pegasusds ${PEGASUS_LUKS_UUID} /run/pegasusds/directory.sock $PEGASUS_UID_BINDINGS
+SELinuxContext=system_u:system_r:pegasusd_t:s0
 NoNewPrivileges=yes
 CapabilityBoundingSet=
 UMask=0077

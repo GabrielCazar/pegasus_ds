@@ -1,0 +1,18 @@
+NAS/KVM — AlmaLinux 9.9, VM isolada com overlay e QCOW2 de dados de 20 GiB
+VM_CRASH_READY
+QEMU_SIGKILL_EXIT=137
+AlmaLinux release 9.9 (Chartreuse Bobcat)
+Enforcing
+cryptsetup 2.8.6 flags: UDEV BLKID KEYRING FIPS KERNEL_CAPI PWQUALITY
+PASS_LUKS_HEADER_LOST
+PASS_LUKS_HEADER_RESTORED
+PASS_VM_CRASH_ROLLBACK
+PEGASUS_LAB_EXIT=0
+NAS/KVM — OpenBao 2.7.0, reinício com armazenamento persistente
+PASS_OPENBAO_ONE_SHARE_DENIED
+PASS_OPENBAO_PERSISTENT_RESTART_2_OF_2
+PEGASUS_LAB_EXIT=0
+Host — OpenBao 2.7.0, restauração de cópia offline do Raft
+PASS_OPENBAO_ONE_SHARE_DENIED
+PASS_OPENBAO_OFFLINE_COPY_RESTORE_2_OF_2
+Host — cargo test --locked --offline -p pegasusd: 1 passou

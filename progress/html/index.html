@@ -44,11 +44,15 @@
     <div><div class="eyebrow">Roadmap do projeto</div><h1>Pegasus DS</h1><p>Fases de implementação do serviço corporativo de diretório.</p></div>
     <section class="summary" aria-live="polite"><span>Acompanhamento pessoal</span><strong id="progress-label">0 de 8 marcadas</strong><div class="bar" role="progressbar" aria-label="Fases marcadas neste navegador" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><span id="progress-bar"></span></div></section>
   </header>
+  <nav aria-label="Integração com CarlIO OS">
+    <a href="../../../carlio-os/progress/init.html#pegasus">Init · integração com Pegasus</a> ·
+    <a href="../../../carlio-os/progress/esu.html#pegasus">ESU · integração de armazenamento</a>
+  </nav>
   <article aria-labelledby="verified-progress">
-    <h2 id="verified-progress">Progresso versionado em 27/11/2026</h2>
-    <p><strong>0 de 8 fases concluídas.</strong> A fundação está em andamento.</p>
+    <h2 id="verified-progress">Progresso registrado em 02/12/2026</h2>
+    <p><strong>0 de 8 fases concluídas.</strong> As fases 1 e 2 têm novas evidências no host.</p>
     <ul>
-      <li>Checkout <code>51d72ef</code> com formatação, cinco testes e Clippy aprovados no host.</li>
+      <li>Domínio com 93,55% de cobertura de linhas e enquadramento LDAP validado no host.</li>
       <li>Diretório em memória validado em CPL3, em BIOS e UEFI, com uma árvore de desenvolvimento.</li>
       <li>Daemon de desenvolvimento validado no perfil dircache do CarlIO OS, em BIOS e UEFI no QEMU local e no NAS.</li>
     </ul>
@@ -62,8 +66,8 @@
 <script>
   const phases = [
     { id:0, title:'Fundação e governança', state:'Em andamento', items:['Workspace Rust, contrato técnico e licença GPL-3.0-only definidos','Definir política de releases, responsáveis e CI inicial','Adicionar auditoria de dependências e SBOM'] },
-    { id:1, title:'Domínio de identidade e armazenamento', state:'Diagnóstico validado', items:['Completar modelo de identidades, grupos e atributos','Especificar autorização e invariantes de auditoria','Implementar armazenamento transacional e migrações','Definir criptografia em repouso e gestão de chaves'] },
-    { id:2, title:'LDAP v3 e API de diretório', state:'Em andamento', items:['Decodificador BER inicial com limites e testes','Definir schema e integrar sessão, respostas, TLS 1.3 e autorização','Conformidade, interoperabilidade e fuzzing'] },
+    { id:1, title:'Domínio de identidade e armazenamento', state:'Validação parcial no host', items:['Identidades, autorização e transações SQLite validadas no host','Aprovar retenção e homologar trilha externa','Homologar volume cifrado, rotação e recuperação'] },
+    { id:2, title:'LDAP v3 e API de diretório', state:'Em andamento', items:['Decodificador BER e leitura delimitada de sessão','Definir schema e integrar sessão, respostas, TLS 1.3 e autorização','Conformidade, interoperabilidade e fuzzing'] },
     { id:3, title:'Autenticação e descoberta', state:'Planejada', items:['Kerberos v5 e ciclo de vida de tickets','DNS/SRV e sincronização NTP monitorada','Rotação de chaves e mitigação de replay'] },
     { id:4, title:'Administração, políticas e clientes', state:'Planejada', items:['API administrativa limitada e auditada','Agente CarlIO em userspace','Políticas assinadas, atualização atômica e rollback','Avaliar SMB 3.x conforme requisitos'] },
     { id:5, title:'Replicação e alta disponibilidade', state:'Planejada', items:['Consistência, conflitos e recuperação','Replicação mTLS entre nós','Testes de caos e recuperação de desastre'] },

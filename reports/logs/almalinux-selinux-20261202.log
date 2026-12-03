@@ -1,0 +1,60 @@
+AlmaLinux 9.9, KVM local, SELinux enforcing, política anterior à correção.
+AlmaLinux release 9.9 (Chartreuse Bobcat)
+PASS_ENFORCING
+PASS_MODULE_LOADED
+system_u:object_r:var_run_t:s0 /run/pegasusds
+/run/pegasusds	system_u:object_r:var_run_t:s0
+/var/run/pegasusds	system_u:object_r:var_run_t:s0
+type=AVC msg=audit(1796256230.802:133): avc:  denied  { write } for  pid=2073 comm="pegasusd" name="pegasusds" dev="tmpfs" ino=1193 scontext=system_u:system_r:pegasusd_t:s0 tcontext=system_u:object_r:var_run_t:s0 tclass=dir permissive=0
+PEGASUS_LAB_EXIT=1
+
+KVM no NAS, QCOW2 de 20 GiB, primeira execução.
+[   51.210511] I/O error, dev vdb, sector 33643520 op 0x1:(WRITE) flags 0x800 phys_seg 1 prio class 0
+QEMU_TIMEOUT_EXIT=124
+
+NAS/KVM, cópia corrigida da política, QCOW2 de 1 GiB, primeira rodada.
+AlmaLinux release 9.9 (Chartreuse Bobcat)
+PASS_ENFORCING
+PASS_MODULE_LOADED
+system_u:system_r:pegasusd_t:s0
+PASS_UNIT_ENFORCING
+PASS_AUTHORIZED_IPC
+PASS_SELINUX_DENIAL_SAME_UID
+PASS_DAEMON_DENIAL_OTHER_UID
+Dec 03 00:06:01 pegasus-selinux systemd[1]: pegasusd.service: Deactivated successfully.
+type=AVC msg=audit(1796256361.529:138): avc:  denied  { connectto } for  pid=2201 comm="labblocked" path="/run/pegasusds/directory.sock" scontext=system_u:system_r:labblocked_t:s0 tcontext=system_u:system_r:pegasusd_t:s0 tclass=unix_stream_socket permissive=0
+FAIL_LINE=71
+PEGASUS_LAB_EXIT=1
+A consulta is-active retornou o código esperado de serviço inativo e acionou o trap ERR do roteiro.
+
+Artefatos usados no ensaio corrigido (SHA-256).
+2758587ee5126f30eb7882e08babaafd5d2639a4d8f4690cfe524b001f780c03  pegasus_ds/deploy/almalinux/pegasusd.service
+06dd579c77907bcb868ba2cdf643b757721472b593e241503cbacfae08056967  pegasus_ds/deploy/almalinux/selinux/pegasusd.fc
+b5803f58a5c521ecd98333dc20b69e37a7035dc5009192a21160b3daaf654f1c  pegasus_ds/deploy/almalinux/selinux/pegasusd.if
+4ff5832e507692a2e033d76b513fbd03ea23dce004d0564dd1e0e031151aa07f  pegasus_ds/deploy/almalinux/selinux/pegasusd.te
+7ceb4c1082e128eeea28e064057aa78f0e5b262792e99eb8e091a626cadbe2d8  pegasusd
+bbd1f36bb5cd43f567b990dcfe2904299a548ede68265ffcdcd16adc322ef3f9  libsqlite3.so.0
+Pacotes SELinux:
+selinux-policy-38.1.86-1.el9.noarch.rpm
+selinux-policy-devel-38.1.86-1.el9.noarch.rpm
+selinux-policy-targeted-38.1.86-1.el9.noarch.rpm
+
+KVM local, QCOW2 de 1 GiB, roteiro corrigido com a interface pública do módulo.
+AlmaLinux release 9.9 (Chartreuse Bobcat)
+PASS_ENFORCING
+PASS_MODULE_LOADED
+system_u:object_r:pegasusd_runtime_t:s0 /run/pegasusds
+system_u:system_r:pegasusd_t:s0
+system_u:object_r:pegasusd_runtime_t:s0 /run/pegasusds
+system_u:object_r:pegasusd_runtime_t:s0 /run/pegasusds/directory.sock
+PASS_UNIT_ENFORCING
+PASS_AUTHORIZED_IPC
+PASS_SELINUX_DENIAL_SAME_UID
+PASS_DAEMON_DENIAL_OTHER_UID
+PASS_MOUNT_BIND
+PEGASUS_LAB_EXIT=0
+
+Host: cargo test -p pegasusd --locked — 1 teste aprovado.
+
+NAS/KVM, última repetição, QCOW2 de 1 GiB. A rodada foi encerrada após erros de E/S no disco do sistema convidado.
+[  141.516588] I/O error, dev vda, sector 12109752 op 0x1:(WRITE) flags 0x4000 phys_seg 169 prio class 0

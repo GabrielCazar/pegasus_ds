@@ -25,8 +25,10 @@ pub enum LdapOperation {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct NotImplemented;
 
+mod framing;
 mod wire;
 
+pub use framing::{FrameError, read_frame};
 pub use wire::{
     AttributeSelection, DecodeError, MAX_FRAME_LEN, Message, Request, Search, decode, frame_len,
 };

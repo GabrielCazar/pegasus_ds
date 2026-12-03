@@ -189,6 +189,74 @@ mod tests {
     use super::*;
 
     #[test]
+    fn authorization_matrix_rejects_inactive_actors_and_cross_account_reads() {
+        let actor = ObjectId::new(1).unwrap();
+        for target in [
+            actor,
+            ObjectId::new(2).unwrap(),
+            ObjectId::new(i64::MAX).unwrap(),
+        ] {
+            let read = Access::ReadIdentity(target);
+            for role in [Role::Member, Role::Operator] {
+                assert!(!permits(actor, role, false, read));
+                assert!(!permits(actor, role, false, Access::OperateDirectory));
+            }
+            assert!(permits(actor, Role::Operator, true, read));
+            assert_eq!(permits(actor, Role::Member, true, read), target == actor);
+        }
+        assert!(permits(
+            actor,
+            Role::Operator,
+            true,
+            Access::OperateDirectory
+        ));
+        assert!(!permits(
+            actor,
+            Role::Member,
+            true,
+            Access::OperateDirectory
+        ));
+    }
+
+    #[test]
+    fn canonical_names_are_idempotent_and_respect_byte_limits() {
+        for size in 1..=66 {
+            let name = "A".repeat(size);
+            match DirectoryName::parse(&name) {
+                Some(canonical) => {
+                    assert!(size <= 64);
+                    assert_eq!(canonical.as_str(), name.to_ascii_lowercase());
+                    assert_eq!(DirectoryName::parse(canonical.as_str()), Some(canonical));
+                }
+                None => assert!(size > 64),
+            }
+        }
+        assert_eq!(
+            AttributeValue::parse(&"á".repeat(128))
+                .unwrap()
+                .as_str()
+                .len(),
+            256
+        );
+        assert!(AttributeValue::parse(&"á".repeat(129)).is_none());
+    }
+
+    #[test]
+    fn account_name_reports_typed_validation_errors() {
+        assert_eq!(AccountName::parse("  "), Err(AccountNameError::Empty));
+        assert_eq!(
+            AccountName::parse("a".repeat(129)),
+            Err(AccountNameError::TooLong)
+        );
+        assert_eq!(
+            AccountName::parse("a/b"),
+            Err(AccountNameError::InvalidCharacter)
+        );
+        let name = AccountName::parse("A".repeat(128)).unwrap();
+        assert_eq!(name.as_str().len(), 128);
+    }
+
+    #[test]
     fn validates_names_attributes_and_ids() {
         assert_eq!(
             DirectoryName::parse("Alice-01.Example").unwrap().as_str(),

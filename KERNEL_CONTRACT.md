@@ -52,3 +52,15 @@ de versão; permissões e identidade do chamador; tamanhos e ownership de buffer
 semântica de sinais, rede e sandbox; testes em QEMU; revisão de segurança. O
 canal dircache precisa de schema tipado, limites, request-id e autorização por
 operação. Um endpoint hipotético como `/dev/carlio/dircache` não é contrato.
+
+## Prova do daemon SQLite em CPL3
+
+O perfil `CARLIO_TEST_PEGASUS_ROOT` fixa o daemon em
+`594f0ae1a226b6a7ac8c3e891ba71052a9cfd5b6`. O relatório registra a revisão
+base do kernel e os hashes dos artefatos observados. No perfil Linux
+atual, `bootstrap` exige SELinux enforcing e uma montagem LUKS2
+validada. `serve` também requer `AF_UNIX/SOCK_STREAM`, `SO_PEERCRED`
+e timeouts. O SQLite usa banco e journal persistentes com
+`journal_mode=DELETE` e `synchronous=EXTRA`.
+
+[Recusa de bootstrap em CPL3 e evidências de ABI](../carlio-os/reports/fase-5-pegasusds.md#bootstrap-do-daemon-atual-em-cpl3)

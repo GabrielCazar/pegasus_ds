@@ -1,0 +1,15 @@
+Trechos selecionados da saída serial do ensaio KVM, sem credenciais.
+AlmaLinux release 9.9 (Chartreuse Bobcat)
+5.14.0-741.27.1.el9_9.x86_64
+Enforcing
+/mnt/lab/cryptsetup-2.8.6-2.el9.x86_64.rpm: digests signatures OK
+/mnt/lab/cryptsetup-libs-2.8.6-2.el9.x86_64.rpm: digests signatures OK
+/mnt/lab/e2fsprogs-1.46.5-8.el9.x86_64.rpm: digests signatures OK
+/mnt/lab/e2fsprogs-libs-1.46.5-8.el9.x86_64.rpm: digests signatures OK
+cryptsetup 2.8.6 flags: UDEV BLKID KEYRING FIPS KERNEL_CAPI PWQUALITY
+OpenBao v2.7.0 (ca305a02daa68b203325daa1b25c18d7a252d4b3), committed 2026-09-23T19:00:07Z
+3.34.1
+vdb   20G disk
+Success! Enabled the transit secrets engine at: transit/
+Success! Uploaded policy: unlock
+PEGASUS_LAB_EXIT=1

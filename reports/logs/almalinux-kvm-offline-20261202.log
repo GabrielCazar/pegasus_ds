@@ -1,0 +1,22 @@
+cc03fa0b7d856d05af2b4f8c9e35d92822c4a23d875f26c23fc3431d1eaf1929  offline-seed.iso
+/mnt/lab/cryptsetup.rpm: digests signatures OK
+sqlite-libs-3.34.1-11.el9_8.x86_64
+selinux-policy-targeted-38.1.86-1.el9.noarch
+cryptsetup-2.8.6-2.el9.x86_64
+AlmaLinux release 9.9 (Chartreuse Bobcat)
+5.14.0-741.27.1.el9_9.x86_64
+Enforcing
+cryptsetup 2.8.6 flags: UDEV BLKID KEYRING FIPS KERNEL_CAPI PWQUALITY
+3.50.2
+vdb   20G disk
+PASS_TRANSIT_SCOPED
+PASS_UNMOUNTED
+PASS_UUID_AND_ENFORCEMENT
+PASS_BOOTSTRAP
+No key available with this passphrase.
+PASS_LUKS_ROTATION
+PASS_SQLITE_INTERRUPTED_TRANSACTION
+PASS_BACKUP_RESTORE_TAMPER
+PASS_KMS_UNAVAILABLE
+PASS_LAB
+PEGASUS_LAB_EXIT=0

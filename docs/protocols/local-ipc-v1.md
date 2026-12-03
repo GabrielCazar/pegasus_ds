@@ -28,3 +28,18 @@ os status e os campos subsequentes.
 
 Perda da conexão antes da resposta pode deixar o resultado indeterminado
 para o cliente. Consulte o estado antes de repetir uma mutação.
+
+## Escopo administrativo local
+
+O operador ativo pode consultar identidades e grupos e administrar membros,
+atributos e grupos. Um membro ativo pode consultar apenas a própria
+identidade. Um vínculo UID=ID configurado pelo serviço identifica o ator
+e não atribui papel. O papel e a situação ativa vêm do diretório
+persistente. O protocolo não inclui execução de comandos, atribuição de
+papéis nem acesso administrativo pela rede.
+
+O daemon atribui o ID de correlação e a camada SQLite registra a operação
+e o resultado sem armazenar o quadro IPC. Uma mutação depende do commit da
+auditoria na mesma transação. O acesso remoto exige um contrato separado
+para identidade de serviço, escopo, prazo, proteção contra replay e
+publicação da trilha externa.

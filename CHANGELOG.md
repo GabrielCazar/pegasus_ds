@@ -6,6 +6,9 @@ Mudanças relevantes do Pegasus DS serão registradas aqui conforme
 ## [Não lançado]
 
 ### Adicionado
+- Política SELinux dedicada para a unit do Pegasus DS, exercitada em AlmaLinux 9.9, e ensaios descartáveis de recuperação LUKS2, SQLite e OpenBao.
+- Enquadramento LDAP com limite antes da leitura do corpo e regressões de truncamento e sucessão de quadros.
+- Testes de invariantes de autorização e canonicalização com medição de cobertura do domínio.
 - Decodificador LDAPv3 limitado para Bind simples, Search por presença e Unbind.
 - IPC Linux v1 no pegasusd com credenciais do kernel, mapeamento local de UIDs e transações SQLite auditadas.
 - Modelo de identidade com IDs estáveis, grupos diretos, atributos validados e política local de autorização.

@@ -34,3 +34,12 @@ Bind nem atribui identidade à conexão.
 de requisição, truncamentos, limites e opções recusadas. Conformidade
 de sessão, interoperabilidade com clientes independentes e fuzzing
 contínuo são gates da fase 2.
+
+## Enquadramento da sessão
+
+`pegasus_ldap::read_frame` lê um quadro de um fluxo já protegido e usa
+um buffer de 16 KiB fornecido pela sessão. Rejeita comprimento excessivo
+antes de ler o corpo, distingue EOF entre quadros de truncamento e preserva
+os bytes do próximo quadro. A sessão deve impor um prazo para o quadro
+inteiro, encerrar a conexão em falha de enquadramento e limitar a vida do
+buffer que contém credenciais.

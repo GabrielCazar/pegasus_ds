@@ -1,6 +1,6 @@
 # Fases de implementação do Pegasus DS
 
-Em 27/11/2026, **0 de 8 fases** atendem aos critérios de saída. A fundação
+Em 02/12/2026, **0 de 8 fases** atendem aos critérios de saída. A fundação
 está em andamento. O checkout atual valida a base no host, e o CarlIO OS
 registra provas de desenvolvimento para as fases 1 e 6.
 
@@ -22,6 +22,14 @@ registra provas de desenvolvimento para as fases 1 e 6.
 O daemon Linux oferece IPC local autenticado sobre o diretório persistente.
 A prova anterior em CPL3 cobriu o diretório em memória. A homologação de
 destino segue o [perfil AlmaLinux](../deploy/almalinux/README.md).
+O ensaio em VM descartável no NAS/KVM confirmou bootstrap com SELinux
+enforcing, escopo Transit, rotação LUKS2, recuperação de transação
+interrompida e restauração de backup sintético. Ensaios adicionais
+confirmaram recuperação do cabeçalho LUKS2, rollback após queda abrupta
+da VM e confinamento da unit no domínio SELinux dedicado. O aceite ainda
+exige validar a unit em enforcing na instalação de destino, recuperar o OpenBao com custodiantes independentes, restaurar o
+cabeçalho cifrado sob custódia e ensaiar backup e queda da VM com a carga
+do destino. [Relatório e evidências](../reports/homologacao-almalinux.md)
 
 - [x] Implementar identidades, IDs estáveis, grupos diretos e atributos validados.
 - [x] Especificar e implementar autorização local, ciclo de vida e invariantes de auditoria. [ADR 0001](adr/0001-diretorio-transacional.md)
@@ -30,17 +38,17 @@ destino segue o [perfil AlmaLinux](../deploy/almalinux/README.md).
 - [x] Integrar a autenticação local Linux e o backend ao daemon. [Protocolo IPC v1](protocols/local-ipc-v1.md)
 - [ ] Aprovar retenção e homologar a trilha externa.
 - [ ] Homologar criptografia, rotação, backup e recuperação transacional no volume de destino.
-- [ ] Completar testes de propriedades e cobertura do domínio. A concorrência do provisionamento já tem regressão automatizada.
+- [x] Testar invariantes de autorização, idempotência da canonicalização e limites de entrada. A crate de domínio atingiu 93,55% de cobertura de linhas. [Log](../reports/logs/fases-1-4-cobertura.log)
 
 **Saída:** operações locais determinísticas e persistência recuperável, sem
 exposição de credenciais em texto plano.
 
 ## Fase 2 — LDAP v3 e API de diretório (em andamento)
 
-- [x] Entregar o decodificador BER limitado das requisições iniciais. [Perfil e testes](protocols/ldap-v3-wire.md)
+- [x] Entregar o decodificador BER e o enquadramento limitado de sessão. [Perfil e testes](protocols/ldap-v3-wire.md)
 
 - [ ] Especificar subconjunto LDAP suportado, schema, controles e limites.
-- [ ] Integrar enquadramento de sessão, respostas, TLS 1.3 e autorização por operação.
+- [ ] Integrar o enquadramento ao listener com respostas, TLS 1.3, prazo de sessão e autorização por operação.
 - [ ] Criar suíte de conformidade, interoperabilidade e fuzzing.
 
 **Saída:** consultas e operações documentadas com evidências de conformidade.
@@ -55,7 +63,8 @@ exposição de credenciais em texto plano.
 
 ## Fase 4 — Administração, políticas e clientes
 
-- [ ] Definir API administrativa autenticada, auditada e de escopo limitado.
+- [x] Documentar o escopo da administração local autenticada e auditada via IPC v1. [Contrato](protocols/local-ipc-v1.md#escopo-administrativo-local)
+- [ ] Definir API administrativa remota autenticada, auditada e de escopo limitado.
 - [ ] Criar agente CarlIO em userspace para receber políticas assinadas.
 - [ ] Implementar atualização atômica, rollback e comportamento offline explícito.
 - [ ] Avaliar SMB 3.x como serviço isolado, conforme requisitos e ameaças.
@@ -100,6 +109,7 @@ e os requisitos para avaliar uma ponte adicional seguem abaixo e no
 
 | Escopo | Resultado | Evidência |
 | --- | --- | --- |
+| Fases 1 e 2, árvore local sobre `594f0ae` em 02/12/2026 | Formatação, Clippy com warnings como erros, 21 testes e release com lockfile passaram. Cobertura de 93,55% das linhas da crate de domínio, medida por instrumentação do Rust e LLVM. | [Host](../reports/logs/fases-1-4-host.log) · [Cobertura de domínio](../reports/logs/fases-1-4-cobertura.log) |
 | Fase 1 em desenvolvimento, host Linux com SQLite 3.54.0 | Testes da biblioteca cobrem reabertura e ciclo de vida, recusa e falha de auditoria, migração com rollback e provisionamento concorrente. | [Testes de armazenamento](../crates/storage/src/tests.rs) · [Validação dos tipos](../crates/domain/src/lib.rs) |
 | Pegasus DS versionado, `51d72efbc849e9d39079d8c40d1410192ef0f4b7` | Em 27/11/2026, `cargo fmt --check`, `cargo test --workspace --all-features --offline` (5 testes) e `cargo clippy --offline --workspace --all-targets --all-features -- -D warnings` passaram no host. | Comandos reproduzíveis na raiz do Pegasus DS. |
 | Diagnóstico de diretório em memória, árvore de desenvolvimento baseada em `51d72ef` | Operações de diretório em CPL3 e saída zero via `execve` em BIOS e UEFI. | [Relatório](../../carlio-os/reports/fechamento-carlioos-pegasus.md#base-do-kernel-validada-em-2026-11-27) · [BIOS](../../carlio-os/reports/logs/guardas-20261127-pegasus-ds-bios.log) · [UEFI](../../carlio-os/reports/logs/guardas-20261127-pegasus-ds-uefi.log) |
