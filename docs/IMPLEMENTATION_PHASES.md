@@ -1,8 +1,8 @@
 # Fases de implementação do Pegasus DS
 
-Em 02/12/2026, **0 de 8 fases** atendem aos critérios de saída. A fundação
-está em andamento. O checkout atual valida a base no host, e o CarlIO OS
-registra provas de desenvolvimento para as fases 1 e 6.
+Em 04/12/2026, **0 de 8 fases** atendem aos critérios de saída. Há entregas
+parciais de CI, IPC local, codec LDAP e operação. O CarlIO OS registra
+provas de desenvolvimento para as fases 1 e 6.
 
 ## Fase 0 — Fundação e governança (em andamento)
 
@@ -10,8 +10,10 @@ registra provas de desenvolvimento para as fases 1 e 6.
 - [x] Definir contrato de contribuição e fonte do kernel CarlIO OS.
 - [x] Criar roadmap e painel de progresso.
 - [x] Fixar a licença em [GPL-3.0-only](../LICENSE).
-- [ ] Definir política de releases, proprietários e CI inicial.
-- [ ] Adicionar configuração versionada de `cargo-deny` e SBOM.
+- [x] Versionar CI inicial, configuração de `cargo-deny` e geração de SBOM. [Pipeline](../.github/workflows/ci.yml)
+- [x] Resolver o aviso de dependência `RUSTSEC-2026-0459` no grafo do candidato Linux e verificar o piso em execução. [Validação do host](../reports/logs/sqlite-354-host-20261204.log)
+- [ ] Homologar o binário e a biblioteca SQLite atualizados nos ambientes de destino. [Gate de dependências](RELEASES.md#candidato-linux)
+- [ ] Aprovar governança e responsáveis, validar o pipeline no provedor e homologar a publicação de releases. [Política proposta](RELEASES.md)
 - [x] Criar crates-base de sistema, core, LDAP e integração com contratos pendentes explicitados.
 - [x] Registrar inventário de syscall requerido e análise STRIDE inicial.
 
@@ -45,11 +47,12 @@ exposição de credenciais em texto plano.
 
 ## Fase 2 — LDAP v3 e API de diretório (em andamento)
 
-- [x] Entregar o decodificador BER e o enquadramento limitado de sessão. [Perfil e testes](protocols/ldap-v3-wire.md)
+- [x] Entregar o decodificador e o codificador de respostas BER para a base do perfil, com enquadramento limitado. [Perfil e testes](protocols/ldap-v3-wire.md)
 
 - [ ] Especificar subconjunto LDAP suportado, schema, controles e limites.
 - [ ] Integrar o enquadramento ao listener com respostas, TLS 1.3, prazo de sessão e autorização por operação.
-- [ ] Criar suíte de conformidade, interoperabilidade e fuzzing.
+- [x] Versionar alvo e corpus sintético para fuzzing inicial de decodificação e enquadramento BER. [Harness](../fuzz/README.md)
+- [ ] Completar suíte de conformidade e interoperabilidade, e homologar a execução contínua do fuzzing.
 
 **Saída:** consultas e operações documentadas com evidências de conformidade.
 
@@ -99,9 +102,11 @@ e os requisitos para avaliar uma ponte adicional seguem abaixo e no
 ## Fase 7 — Endurecimento e lançamento
 
 - [ ] Completar testes e2e, fuzzing contínuo, SBOM, assinatura e proveniência.
-- [ ] Mapear evidências e lacunas para LGPD e ISO/IEC 27001.
-- [ ] Fazer revisão externa de segurança e publicar matriz de compatibilidade.
-- [ ] Definir SLOs, resposta a incidentes, backup e ciclo de suporte.
+- [x] Registrar evidências técnicas e lacunas do projeto para avaliação de LGPD e ISO/IEC 27001. [Mapa de controles](compliance/mapa-de-controles.md)
+- [x] Versionar matriz de compatibilidade por perfil, com evidências e lacunas. [Matriz](operations/matriz-de-compatibilidade.md)
+- [ ] Fazer revisão externa de segurança e publicar a matriz validada com o escopo do release.
+- [x] Documentar resposta a incidentes, backup, recuperação e métricas operacionais. [Guia de operação](operations/operacao-e-recuperacao.md)
+- [ ] Aprovar SLOs e ciclo de suporte e homologar recuperação com a carga e a custódia do destino.
 
 **Saída:** release com escopo de compatibilidade declarado e operação suportável.
 
@@ -109,6 +114,9 @@ e os requisitos para avaliar uma ponte adicional seguem abaixo e no
 
 | Escopo | Resultado | Evidência |
 | --- | --- | --- |
+| Fases 0, 1 e 2, árvore local sobre `af95e1d` em 03/12/2026 | Formatação, Clippy, 26 testes do workspace e build do daemon de release passaram no host. | [Log do host](../reports/logs/implementacao-paralela-host-20261203.log) |
+| Fases 0, 2 e 7, árvore local sobre `af95e1d` | Dois builds no mesmo host produziram executáveis idênticos, com SBOMs e hashes conferidos. O alvo LDAP completou 10.000 execuções locais. O gate de dependências falhou em `RUSTSEC-2026-0459`. | [Log do host](../reports/logs/implementacao-paralela-host-20261203.log) |
+| Fase 1, IPC Linux na árvore local sobre `af95e1d` em 03/12/2026 | Teste de prazo de resposta expirado no host. Regressão de IPC autenticado e confinamento SELinux em BIOS e UEFI no NAS. | [Relatório](../reports/homologacao-almalinux.md#regressão-do-ipc-em-03122026) · [Serial do NAS](../reports/logs/ipc-prazo-nas-20261203.log) |
 | Fases 1 e 2, árvore local sobre `594f0ae` em 02/12/2026 | Formatação, Clippy com warnings como erros, 21 testes e release com lockfile passaram. Cobertura de 93,55% das linhas da crate de domínio, medida por instrumentação do Rust e LLVM. | [Host](../reports/logs/fases-1-4-host.log) · [Cobertura de domínio](../reports/logs/fases-1-4-cobertura.log) |
 | Fase 1 em desenvolvimento, host Linux com SQLite 3.54.0 | Testes da biblioteca cobrem reabertura e ciclo de vida, recusa e falha de auditoria, migração com rollback e provisionamento concorrente. | [Testes de armazenamento](../crates/storage/src/tests.rs) · [Validação dos tipos](../crates/domain/src/lib.rs) |
 | Pegasus DS versionado, `51d72efbc849e9d39079d8c40d1410192ef0f4b7` | Em 27/11/2026, `cargo fmt --check`, `cargo test --workspace --all-features --offline` (5 testes) e `cargo clippy --offline --workspace --all-targets --all-features -- -D warnings` passaram no host. | Comandos reproduzíveis na raiz do Pegasus DS. |

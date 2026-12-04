@@ -25,19 +25,20 @@ volume de destino seguem a matriz de gates.
 - `clients/pegasusds-install`: gerador de configuração para revisão; não instala units.
 - [Roadmap](docs/IMPLEMENTATION_PHASES.md) com fases, evidências e critérios de avanço.
 - [Painel de progresso](progress/html/index.html) com marcos verificados e acompanhamento pessoal.
+- [Fluxo de release](docs/RELEASES.md), [operação e recuperação](docs/operations/operacao-e-recuperacao.md) e [mapa de controles](docs/compliance/mapa-de-controles.md).
+- [Matriz de compatibilidade](docs/operations/matriz-de-compatibilidade.md) por perfil e protocolo.
 - `AGENTS.md`: contrato técnico e regras de contribuição.
 
 ## Requisitos e execução
 
-Instale a toolchain Rust indicada em `rust-toolchain.toml`. Para testar todo o
-workspace no host, instale também a biblioteca de desenvolvimento do SQLite.
-Execute o ponto de entrada do daemon na raiz:
+Instale a toolchain Rust de `rust-toolchain.toml` e a biblioteca de
+desenvolvimento do SQLite 3.54.0 ou superior para executar os testes no host.
 
 ```sh
-cargo run -p pegasusd
+cargo test --locked --workspace --all-features
 ```
 
-Na revisão atual, esse comando exibe a mensagem de inicialização e encerra.
+Para provisionar o daemon em Linux, siga o [perfil AlmaLinux](deploy/almalinux/README.md).
 Abra `progress/html/index.html` no navegador ou sirva a raiz do repositório
 por HTTP e acesse `/progress/html/`. O painel exibe os marcos versionados e
 guarda as marcações pessoais no navegador. Para navegar também pelos relatórios
