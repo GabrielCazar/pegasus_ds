@@ -1,0 +1,15 @@
+2026-12-03 | AlmaLinux 9.9 | QEMU local
+Mídia e daemon com os mesmos hashes do ensaio do NAS.
+
+QEMU/TCG 11.1.2, BIOS, dois vCPUs, 3 GiB, sem rede
+A start job is running for Create Volatile Files and Directories
+Prazo de 360 s atingido antes do roteiro de IPC (exit 124).
+
+QEMU/TCG 11.1.2, UEFI, dois vCPUs, 3 GiB, sem rede
+A start job is running for udev Devices
+Prazo de 360 s atingido antes do roteiro de IPC (exit 124).
+
+QEMU/KVM 11.1.2, BIOS, dois vCPUs, 2 GiB, sem rede
+cloud-init: running 'modules:final'
+Prazo de 240 s atingido sem marcador de conclusão (exit 124).
+O lançamento sequencial não chegou à repetição KVM com UEFI.

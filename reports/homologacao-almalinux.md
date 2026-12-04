@@ -100,3 +100,21 @@ cópia com o perfil do OpenBao de destino. O ensaio de cabeçalho requer a
 cópia cifrada sob a custódia prevista no ADR. A evidência da queda cobre a
 recuperação do SQLite no volume LUKS2 da VM.
 [Marcadores dos ensaios de recuperação](logs/almalinux-recuperacao-20261202.log)
+
+## Regressão do IPC em 03/12/2026
+
+O daemon compilado com o prazo total de resposta do IPC foi exercitado
+no NAS com QEMU/KVM em BIOS e UEFI, com overlay e disco VirtIO de dados
+novos para cada firmware, 2 GiB de RAM, dois vCPUs e rede desativada.
+Nas duas execuções, a unit subiu no domínio SELinux dedicado em enforcing,
+o cliente autorizado consultou sua identidade, clientes fora da política
+ou sem UID vinculado foram recusados e desmontar o volume parou a unit e
+removeu o socket. O teste de prazo expirado foi executado no host.
+
+No QEMU local, as tentativas TCG em BIOS e UEFI atingiram o prazo durante
+o boot. A repetição KVM em BIOS chegou ao estágio final do cloud-init,
+mas atingiu o prazo sem registrar os marcadores do roteiro. O gate local
+da regressão permanece pendente.
+
+[Hashes e marcadores do NAS](logs/ipc-prazo-nas-20261203.log) ·
+[Tentativas locais](logs/ipc-prazo-local-20261203.log)

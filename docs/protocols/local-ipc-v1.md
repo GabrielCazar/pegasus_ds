@@ -19,6 +19,10 @@ As chaves são `display_name` e `department`. A resposta termina em LF e
 começa com versão `1`, ID de correlação hexadecimal e status. Estes são
 os status e os campos subsequentes.
 
+O daemon tem até dois segundos para enviar a resposta, contados a partir
+do fim do processamento da operação. O cliente deve tratar uma resposta
+sem LF final como perda de conexão antes da confirmação.
+
 | Status | Campos |
 | --- | --- |
 | `ok`, `denied`, `missing`, `rejected`, `unavailable` | nenhum |

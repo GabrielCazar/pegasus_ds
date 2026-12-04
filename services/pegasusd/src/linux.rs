@@ -179,7 +179,6 @@ fn serve_request(
     peers: &Peers,
     stream: &mut UnixStream,
 ) -> io::Result<()> {
-    stream.set_write_timeout(Some(CLIENT_TIMEOUT))?;
     let actor = peers.authenticate(stream)?;
     let id = correlation()?;
     let request = Request::from_verified_transport(id, actor);
@@ -196,22 +195,50 @@ fn serve_request(
                 .and(Err(Error::Conflict)),
         }
     };
-    let mut stream = io::BufWriter::new(stream);
-    write!(stream, "1\t{id:032x}\t")?;
-    match result {
-        Ok(output) => write_output(&mut stream, output)?,
-        Err(error) => writeln!(
-            stream,
-            "{}",
-            match error {
-                Error::Denied => "denied",
-                Error::Missing => "missing",
-                Error::Conflict => "rejected",
-                Error::Storage => "unavailable",
-            }
-        )?,
+    let mut stream = io::BufWriter::new(ResponseWriter {
+        stream,
+        deadline: Instant::now() + CLIENT_TIMEOUT,
+    });
+    let result = (|| {
+        write!(stream, "1\t{id:032x}\t")?;
+        match result {
+            Ok(output) => write_output(&mut stream, output)?,
+            Err(error) => writeln!(
+                stream,
+                "{}",
+                match error {
+                    Error::Denied => "denied",
+                    Error::Missing => "missing",
+                    Error::Conflict => "rejected",
+                    Error::Storage => "unavailable",
+                }
+            )?,
+        }
+        stream.flush()
+    })();
+    // Consuming the buffer prevents an implicit write retry after a timeout.
+    let _ = stream.into_parts();
+    result
+}
+
+struct ResponseWriter<'a> {
+    stream: &'a UnixStream,
+    deadline: Instant,
+}
+
+impl Write for ResponseWriter<'_> {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        let remaining = self.deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Err(io::ErrorKind::TimedOut.into());
+        }
+        self.stream.set_write_timeout(Some(remaining))?;
+        self.stream.write(bytes)
     }
-    stream.flush()
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.stream.flush()
+    }
 }
 
 fn read_frame(stream: &UnixStream) -> io::Result<String> {
@@ -352,6 +379,20 @@ impl Command {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn response_writer_rejects_writes_after_the_deadline() {
+        let (server, _) = UnixStream::pair().unwrap();
+        let mut writer = ResponseWriter {
+            stream: &server,
+            deadline: Instant::now(),
+        };
+
+        assert_eq!(
+            writer.write(b"response").unwrap_err().kind(),
+            io::ErrorKind::TimedOut
+        );
+    }
 
     #[test]
     fn authenticated_peer_reaches_transactional_directory() {

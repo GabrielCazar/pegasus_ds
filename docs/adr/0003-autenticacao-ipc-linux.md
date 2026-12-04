@@ -35,3 +35,17 @@ senha ou certificado acrescentaria custódia e lifecycle de credenciais a
 um canal local. LDAP e Kerberos têm gates próprios.
 
 [Fluxo de autenticação e confirmação](../diagrams/autenticacao-pegasusd.md)
+
+## Prazo de transmissão da resposta
+
+Cada resposta tem dois segundos a partir do fim do processamento da
+operação. A escrita bloqueante recebe o tempo restante antes de cada
+chamada. O descarte explícito do buffer impede tentativas adicionais após
+erro. Um prazo por chamada permitiria prolongar a conexão com leituras
+parciais. E/S assíncrona com um prazo absoluto é uma alternativa para um
+serviço que passe a atender múltiplas conexões simultâneas.
+
+O prazo limita a entrega e preserva a transação e a auditoria já confirmadas
+no diretório. Uma falha de transporte pode deixar a entrega incerta para o
+cliente. [Contrato IPC](../protocols/local-ipc-v1.md)
+· [Evidência do NAS](../../reports/logs/ipc-prazo-nas-20261203.log)
