@@ -87,3 +87,20 @@ ativos. A fronteira FFI fica no driver externo e a crate local proíbe
 manutenção ao build. [Releases rusqlite](https://github.com/rusqlite/rusqlite/releases)
 · [Atomicidade SQLite](https://www.sqlite.org/atomiccommit.html)
 · [Garantias de sincronização](https://sqlite.org/pragma.html#pragma_synchronous)
+
+## Atualização do perfil SQLite em 04/12/2026
+
+O perfil Linux mantém a ligação dinâmica e atualiza o binding para
+rusqlite 0.41.1, com libsqlite3-sys 0.39.1. A biblioteca carregada precisa
+ser SQLite 3.54.0 ou superior. O diretório recusa versões anteriores antes
+de tocar no banco. O formato e as migrações vigentes permanecem aplicáveis.
+A equipe deve homologar a biblioteca junto com o binário em cada destino.
+O CI compila SQLite 3.54.1 a partir do arquivo oficial com hash fixado.
+
+Incorporar SQLite no executável fixaria a versão em execução, mas mudaria
+o empacotamento e exigiria rebuild do daemon a cada atualização nativa.
+Aceitar backports abaixo de 3.54.0 exigiria um mecanismo de identificação e
+uma evidência reproduzível da correção no pacote de destino. O piso numérico
+permite uma validação local antes da abertura e deixa essa alternativa
+para uma decisão futura. [Aviso RustSec](https://rustsec.org/advisories/RUSTSEC-2026-0459.html)
+· [Evidência do host](../../reports/logs/sqlite-354-host-20261204.log)

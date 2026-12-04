@@ -10,6 +10,7 @@ use rusqlite::{
 };
 
 const APPLICATION_ID: i32 = 0x5044_5331;
+const MINIMUM_SQLITE_VERSION: i32 = 3_054_000;
 const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/001_directory.sql"),
     include_str!("../migrations/002_audit.sql"),
@@ -104,8 +105,12 @@ impl Directory {
     ///
     /// # Errors
     ///
-    /// Retorna `Error::Storage` se o banco ou uma migração não puder ser validado.
+    /// Retorna `Error::Storage` se o SQLite carregado for anterior a 3.54.0
+    /// ou se o banco ou uma migração não puder ser validado.
     pub fn open(path: impl AsRef<Path>) -> Result<Self, Error> {
+        if rusqlite::version_number() < MINIMUM_SQLITE_VERSION {
+            return Err(Error::Storage);
+        }
         let mut connection = Connection::open(path)?;
         connection.busy_timeout(Duration::from_secs(5))?;
         connection.execute_batch(

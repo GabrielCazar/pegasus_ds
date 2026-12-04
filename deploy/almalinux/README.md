@@ -16,7 +16,7 @@ pegasusd bootstrap /srv/pegasusds UUID-LUKS2 operador
 pegasusd serve /srv/pegasusds UUID-LUKS2 /run/pegasusds/directory.sock UID=ID
 ```
 
-Use SQLite 3.38 ou superior e confirme a versão usada pelo binário. A
+Use SQLite 3.54.0 ou superior e confirme a versão usada pelo binário. A
 [unit systemd](pegasusd.service) usa a conta e o grupo `pegasusds`, inicia
 após `srv-pegasusds.mount`, acompanha o ciclo de vida da montagem e remove
 o diretório IPC ao parar. Configure `/etc/pegasusds/pegasusd.env` com

@@ -2,8 +2,8 @@
 
 Persistência SQLite local para um domínio Pegasus DS. A API pública é
 `Directory`, disponível também no `pegasus-core` com a feature `sqlite`.
-Requer biblioteca e headers de desenvolvimento do SQLite com suporte a
-tabelas STRICT e à função `unixepoch()` (SQLite 3.38 ou superior).
+Requer biblioteca e headers do SQLite 3.54.0 ou superior.
+`Directory::open` confere a versão carregada antes de abrir o banco.
 
 O provisionador local abre o arquivo com `Directory::open` e inicializa o
 primeiro operador com `bootstrap`. Um adaptador autenticado resolve o

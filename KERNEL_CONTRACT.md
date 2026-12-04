@@ -61,6 +61,8 @@ base do kernel e os hashes dos artefatos observados. No perfil Linux
 atual, `bootstrap` exige SELinux enforcing e uma montagem LUKS2
 validada. `serve` também requer `AF_UNIX/SOCK_STREAM`, `SO_PEERCRED`
 e timeouts. O SQLite usa banco e journal persistentes com
-`journal_mode=DELETE` e `synchronous=EXTRA`.
+`journal_mode=DELETE` e `synchronous=EXTRA`. O backend atual exige SQLite
+3.54.0 ou superior. O fixture da revisão histórica exige nova homologação
+com o binário e a biblioteca atualizados.
 
 [Recusa de bootstrap em CPL3 e evidências de ABI](../carlio-os/reports/fase-5-pegasusds.md#bootstrap-do-daemon-atual-em-cpl3)
