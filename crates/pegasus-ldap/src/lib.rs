@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! Decodificação limitada de requisições `LDAPv3`.
+//! Enquadramento e codificação BER de um subconjunto `LDAPv3`.
 
 /// Porta LDAP cleartext/StartTLS padrão.
 pub const LDAP_PORT: u16 = 389;
@@ -26,9 +26,11 @@ pub enum LdapOperation {
 pub struct NotImplemented;
 
 mod framing;
+mod response;
 mod wire;
 
 pub use framing::{FrameError, read_frame};
+pub use response::{EncodeError, PartialAttribute, Response, ResultCode, encode_response};
 pub use wire::{
     AttributeSelection, DecodeError, MAX_FRAME_LEN, Message, Request, Search, decode, frame_len,
 };

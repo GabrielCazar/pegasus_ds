@@ -2,7 +2,7 @@
 
 /// Tamanho máximo do quadro completo, incluindo o envelope BER.
 pub const MAX_FRAME_LEN: usize = 16 * 1024;
-const MAX_ATTRIBUTES: usize = 32;
+pub(crate) const MAX_ATTRIBUTES: usize = 32;
 
 /// Falhas possíveis durante a decodificação de uma mensagem.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -183,7 +183,7 @@ fn search<'a>(reader: &mut Reader<'a>) -> Result<Search<'a>, DecodeError> {
     })
 }
 
-fn attribute(value: &[u8]) -> Result<&str, DecodeError> {
+pub(crate) fn attribute(value: &[u8]) -> Result<&str, DecodeError> {
     // Validação estrutural. O schema decidirá quais nomes e opções existem.
     if value.is_empty()
         || !value

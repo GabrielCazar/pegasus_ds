@@ -1,4 +1,4 @@
-# Perfil inicial do decodificador LDAPv3
+# Perfil inicial do codec LDAPv3
 
 O perfil segue a estrutura de mensagens e a codificação BER da
 [RFC 4511](https://www.rfc-editor.org/rfc/rfc4511.html), §§4 e 5.1.
@@ -19,21 +19,40 @@ controles, SASL e operações ou filtros fora do perfil. A validação dos
 atributos é estrutural. O schema e a normalização de DNs pertencem à
 camada de diretório.
 
+## Respostas
+
+`pegasus_ldap::encode_response` escreve um quadro em um buffer reutilizável
+de 16 KiB fornecido pelo chamador e devolve a fatia que deve ser transmitida.
+Bind devolve `BindResponse`. Search devolve zero ou mais mensagens
+`SearchResultEntry` seguidas de um `SearchResultDone`. Unbind encerra a
+sessão sem resposta. Todas as respostas da operação devem carregar o
+identificador positivo da requisição.
+
+As respostas de resultado usam DN correspondente e diagnóstico vazios.
+Cada entrada aceita até 32 atributos, com valores binários e conjunto de
+valores vazio para `typesOnly`. A camada de diretório seleciona e autoriza
+atributos e valores antes de chamar o codec. Ela deve aplicar os limites
+de tempo e quantidade da busca, independentemente do limite por quadro.
+
 ## Fronteira de confiança
 
 O decodificador empresta campos do buffer recebido. As requisições que
 podem conter credenciais não implementam `Debug`. O daemon mantém o
 transporte local existente. Antes de ativar um listener LDAP, é preciso
-integrar TLS 1.3, autenticação e autorização por operação, limites de
-sessão e de consulta e respostas LDAP. O decodificador não autentica o
-Bind nem atribui identidade à conexão.
+integrar TLS 1.3, autenticação e autorização por operação e limites de
+sessão e de consulta. A sessão deve descartar a identidade anterior ao
+receber um novo Bind e só estabelecer a identidade se a autenticação
+for bem-sucedida.
 
 ## Verificação
 
 `cargo test -p pegasus-ldap --locked --offline` exercita os três tipos
-de requisição, truncamentos, limites e opções recusadas. Conformidade
-de sessão, interoperabilidade com clientes independentes e fuzzing
-contínuo são gates da fase 2.
+de requisição, truncamentos, limites e opções recusadas. Os testes de
+resposta comparam vetores BER e verificam o limite exato do quadro,
+atributos, valores binários e IDs. O [alvo cargo-fuzz](../../fuzz/README.md)
+cobre o decodificador e o enquadramento BER com um corpus sintético.
+Conformidade de sessão, interoperabilidade com clientes independentes
+e execução contínua da campanha são gates da fase 2.
 
 ## Enquadramento da sessão
 
