@@ -1,0 +1,30 @@
+name: Fuzzing LDAP
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ldap:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Preparar cargo-fuzz
+        run: |
+          rustup toolchain install nightly-2026-11-14 --profile minimal
+          cargo +nightly-2026-11-14 install cargo-fuzz --locked --version 0.13.2
+          cargo +nightly-2026-11-14 fetch --locked --manifest-path fuzz/Cargo.toml
+      - name: Executar campanha LDAP limitada
+        env:
+          CARGO_NET_OFFLINE: "true"
+        run: |
+          scratch_corpus=$(mktemp -d)
+          cp fuzz/corpus/ldap_wire/* "$scratch_corpus"
+          cargo +nightly-2026-11-14 fuzz run ldap_wire "$scratch_corpus" -- -runs=10000 -max_len=32768 -timeout=5 -max_total_time=15

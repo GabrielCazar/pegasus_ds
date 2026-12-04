@@ -1,4 +1,7 @@
 /target/
+/clients/*/*.cdx.json
+/crates/*/*.cdx.json
+/services/*/*.cdx.json
 **/*.swp
 .env
 .env.*

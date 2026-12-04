@@ -1,0 +1,33 @@
+[advisories]
+unmaintained = "all"
+unsound = "all"
+yanked = "deny"
+
+[licenses]
+allow = ["Apache-2.0", "MIT"]
+
+# Licença vigente dos membros do Pegasus DS.
+exceptions = [
+    { crate = "pegasus-core", allow = ["GPL-3.0-only"] },
+    { crate = "pegasus-domain", allow = ["GPL-3.0-only"] },
+    { crate = "pegasus-integration", allow = ["GPL-3.0-only"] },
+    { crate = "pegasus-ldap", allow = ["GPL-3.0-only"] },
+    { crate = "pegasus-protocol", allow = ["GPL-3.0-only"] },
+    { crate = "pegasus-storage", allow = ["GPL-3.0-only"] },
+    { crate = "pegasus-sys", allow = ["GPL-3.0-only"] },
+    { crate = "pegasusd", allow = ["GPL-3.0-only"] },
+    { crate = "pegasusds-install", allow = ["GPL-3.0-only"] },
+    # Dependência transitiva já registrada no Cargo.lock via hashbrown.
+    { crate = "foldhash@0.2.0", allow = ["Zlib"] },
+]
+
+[bans]
+multiple-versions = "warn"
+# O workspace usa dependências internas por caminho e fixa a resolução no lockfile.
+wildcards = "warn"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
