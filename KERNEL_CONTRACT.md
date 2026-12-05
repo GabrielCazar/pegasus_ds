@@ -2,17 +2,24 @@
 
 ## Estado e requisito de ABI
 
-O inventário abaixo descreve o checkout versionado do Pegasus DS em
-`51d72ef`. Nesse checkout, `pegasus-sys` expõe tipos de fronteira e retorna
-indisponibilidade. O valor **1.0** em `REQUIRED_CARLIO_ABI` é provisório e
-a negociação com o kernel permanece pendente.
+Revisões de referência desta integração: CarlIO OS `3f467c4` (ABI kernel
+1.0.0) e Pegasus DS `8399a0b`. A ABI v1 define chamadas Linux x86-64 e a
+extensão `carlio_abi_version` (`0x43410002`); v1.0 é a versão mínima requerida.
+Revisões posteriores devem atualizar esta seção e repetir os gates CPL3.
 
-## Contrato consultado e prova de desenvolvimento
+O `pegasus-sys` nomeia as operações necessárias de socket Unix, credenciais e
+timeout, mas seus backends permanecem fechados: não há transporte de syscalls
+implementado para o target CarlIO nem backend Linux real nesse crate. A
+implementação atual do daemon usa `std`/`rustix` no Linux. A interface tipada e
+o contrato estão definidos; portabilidade ABI do daemon para CarlIO continua
+pendente e não é anunciada como suporte.
 
-No checkout CarlIO OS `abab0a7e0fc894a83cb3600e376b68f6b337f7e4`,
+## Evidência histórica (não é gate da revisão atual)
+
+No checkout CarlIO OS `3f467c4`,
 o [contrato da ABI](../carlio-os/docs/KERNEL_ABI.md) e o
 [protocolo do dircache](../carlio-os/docs/DIRCACHE_PROTOCOL.md) documentam
-as interfaces de referência. A prova executou um ELF estático de
+as interfaces então usadas. A prova histórica executou um ELF estático de
 `pegasusd --dircache` em CPL3 com UID 1000 e tabela
 `/etc/pegasusds/identities.tsv`. O daemon respondeu pelo socket
 `AF_UNIX SOCK_SEQPACKET`. O teste verificou recusa de tabela alternativa
@@ -20,20 +27,21 @@ e de registro do endpoint por cliente sem autorização, além da liberação
 do endpoint na parada. O relatório registra BIOS e UEFI no QEMU local e
 no NAS. [Evidência do perfil de serviço](../carlio-os/reports/validacao-dircache.md#validação-do-pegasusd-no-perfil-de-serviço)
 
-O ELF foi compilado de uma árvore de desenvolvimento do Pegasus DS baseada
-em `51d72ef`. A homologação exige fixar a revisão do daemon e da imagem
-do kernel, reproduzir os testes e documentar as chamadas efetivamente usadas.
+Esse resultado é evidência de uma revisão anterior, não comprova o daemon
+SQLite nem a ABI v1 atual. A homologação da revisão `8399a0b` exige novo ELF,
+imagem fixada, integração `SOCK_STREAM` e credenciais revisadas abaixo.
 
 ## Inventário
 
-| Interface | Uso pretendido | Estado em `51d72ef` |
+| Interface | Uso pretendido | Estado observado |
 |---|---|---|
-| `openat`, `read`, `write`, `close`, `fsync`, `renameat2`, `statx` | arquivos e commit durável do backend | não invocados |
+| `openat`, `read`, `write`, `close`, `fsync`, `renameat2`, `statx` | arquivos e commit durável do backend | daemon Linux usa `std`/SQLite; chamadas diretas via `pegasus-sys` indisponíveis |
 | `mmap`, `munmap`, `mprotect` | nenhuma necessidade inicial; só após justificativa | não invocados |
 | `clone`, `futex`, `execve`, sinais | runtime/processos | não invocados diretamente pelo código Pegasus |
-| `getrandom`, `clock_gettime` | nonce, tokens e relógio | não invocados |
-| `socket`, `bind`, `listen`, `accept4` | LDAP/LDAPS e sockets locais | não invocados |
-| `AF_UNIX`, `SCM_RIGHTS`, `AF_INET`, `AF_INET6` | IPC e rede | não invocados |
+| `getrandom`, `clock_gettime` | nonce, tokens e relógio | daemon Linux usa `rustix`/`std`; adaptador CarlIO indisponível |
+| `socket`, `bind`, `listen`, `accept4`, `connect` | LDAP/LDAPS e IPC local | CarlIO: IPv4 TCP parcial; AF_UNIX stream nomeado implementado no VFS in-memory; daemon DS ainda usa rustix no Linux |
+| `AF_UNIX`, `SO_PEERCRED`, `SCM_RIGHTS`, `AF_INET`, `AF_INET6` | IPC e rede | CarlIO: AF_UNIX stream e `SO_PEERCRED` PID/UID/GID implementados; SCM_RIGHTS e IPv6 pendentes; DS não tem adaptador CarlIO |
+| `SO_RCVTIMEO`, `SO_SNDTIMEO` | limitar E/S do IPC | CarlIO: timeouts por socket implementados; cobertura CPL3 integrada do daemon pendente |
 | `SO_REUSEPORT`, `TCP_NODELAY`, `epoll_*`/`io_uring` | operação de rede | não invocados |
 | `sendfile`, `splice` | transferência eficiente | não invocados |
 | capacidade `CAP_NET_BIND_SERVICE`, drop UID/GID | portas 389/636 sem root | não implementado |
@@ -44,14 +52,32 @@ Rust `std` pode usar interfaces do host internamente; o binário atual não cham
 essas operações. A compatibilidade de `std` com o target CarlIO ainda precisa
 ser provada no toolchain e runtime do kernel.
 
-## Condições para habilitar implementação
+## Contrato mínimo Pegasus DS ↔ CarlIO
 
-Antes de implementar chamadas, registrar no ADR associado: repositório e revisão
-CarlIO fixados; números, assinaturas, layouts e convenção de erros; negociação
-de versão; permissões e identidade do chamador; tamanhos e ownership de buffers;
-semântica de sinais, rede e sandbox; testes em QEMU; revisão de segurança. O
-canal dircache precisa de schema tipado, limites, request-id e autorização por
-operação. Um endpoint hipotético como `/dev/carlio/dircache` não é contrato.
+- Negociar major/minor por `carlio_abi_version` antes de habilitar o backend;
+  rejeitar major incompatível e não inferir suporte a partir de `uid=0`.
+- O endpoint é `AF_UNIX/SOCK_STREAM`, com caminho absoluto resolvido no VFS.
+  `bind` e `connect` recebem `sockaddr_un` limitado a 108 bytes incluindo NUL;
+  `listen` seguido de `accept4` cria um fd independente. O accept bloqueante
+  precisa ser acordável e interrompível; até o gate de VM, serviço deve usar
+  `poll`/`accept4` não bloqueante.
+- `getsockopt(SOL_SOCKET, SO_PEERCRED)` devolve exatamente 12 bytes em ordem
+  nativa x86-64: `pid: i32`, `uid: u32`, `gid: u32`. O kernel captura os dados
+  na conexão, não os aceita do cliente, e os mantém estáveis no fd aceito.
+- `SO_RCVTIMEO` e `SO_SNDTIMEO` aceitam `timeval` válido; zero desabilita o
+  prazo. O daemon deve configurar ambos com limites finitos antes de E/S.
+- A autorização consulta UID/GID/PID obtidos do kernel e a política instalada;
+  a consulta não substitui DAC/LSM. Buffers, erros `-errno` e fechamento em
+  falha seguem o contrato Linux x86-64.
+
+## Condições para habilitar o adaptador
+
+O adaptador só pode declarar suporte após implementar o transporte, ligar o
+daemon ao VFS/socket ABI e executar testes CPL3 positivos e negativos em BIOS e
+UEFI no QEMU local e NAS: conexão nomeada nos dois sentidos; credenciais
+diferentes confirmadas em cada lado; UID não autorizado recusado; timeouts de
+leitura e escrita; falha/encerramento sem travar o kernel. O canal dircache
+precisa de schema tipado, limites, request-id e autorização por operação.
 
 ## Prova do daemon SQLite em CPL3
 
@@ -66,3 +92,5 @@ e timeouts. O SQLite usa banco e journal persistentes com
 com o binário e a biblioteca atualizados.
 
 [Recusa de bootstrap em CPL3 e evidências de ABI](../carlio-os/reports/fase-5-pegasusds.md#bootstrap-do-daemon-atual-em-cpl3)
+
+[Fechamento da superfície ABI v1 e gates restantes](reports/abi-carlio-v1-20261205.md)
