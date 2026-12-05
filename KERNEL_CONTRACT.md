@@ -2,8 +2,12 @@
 
 ## Estado e requisito de ABI
 
-Revisões de referência desta integração: CarlIO OS `3f467c4` (ABI kernel
-1.0.0) e Pegasus DS `8399a0b`. A ABI v1 define chamadas Linux x86-64 e a
+Revisões de referência desta integração: CarlIO OS
+`d6572193394b1fccb1bc0f33fa8cfdf17f6916de` (ABI kernel 1.0.0) e Pegasus DS
+`61c1da2b297f4228f320ed9b9c00acffc28c7371`. A implementação do socket Unix
+foi introduzida em CarlIO `4b2d41e1c2859693e5d14fa27f786ed45c13eb2d`; o
+probe de versão da ABI foi adicionado em `39238305c9f8da84004cbfdef6bec8347753bc8d`.
+A ABI v1 define chamadas Linux x86-64 e a
 extensão `carlio_abi_version` (`0x43410002`); v1.0 é a versão mínima requerida.
 Revisões posteriores devem atualizar esta seção e repetir os gates CPL3.
 
@@ -38,8 +42,8 @@ imagem fixada, integração `SOCK_STREAM` e credenciais revisadas abaixo.
 | `mmap`, `munmap`, `mprotect` | nenhuma necessidade inicial; só após justificativa | não invocados |
 | `clone`, `futex`, `execve`, sinais | runtime/processos | não invocados diretamente pelo código Pegasus |
 | `getrandom`, `clock_gettime` | nonce, tokens e relógio | daemon Linux usa `rustix`/`std`; adaptador CarlIO indisponível |
-| `socket`, `bind`, `listen`, `accept4`, `connect` | LDAP/LDAPS e IPC local | CarlIO: IPv4 TCP parcial; AF_UNIX stream nomeado implementado no VFS in-memory; daemon DS usa `pegasus-sys::LinuxAbi` sobre rustix para credenciais/timeouts |
-| `AF_UNIX`, `SO_PEERCRED`, `SCM_RIGHTS`, `AF_INET`, `AF_INET6` | IPC e rede | CarlIO: AF_UNIX stream e `SO_PEERCRED` PID/UID/GID implementados; SCM_RIGHTS e IPv6 pendentes; DS não tem adaptador CarlIO; backend Linux de credenciais/timeouts ativo |
+| `socket`, `bind`, `listen`, `accept4`, `connect` | LDAP/LDAPS e IPC local | CarlIO: IPv4 TCP parcial; AF_UNIX stream nomeado implementado no VFS em memória; `accept4` bloqueante acordável comprovado pela fixture CPL3 em BIOS/UEFI local e NAS/KVM; daemon DS usa `pegasus-sys::LinuxAbi` sobre rustix para credenciais/timeouts |
+| `AF_UNIX`, `SO_PEERCRED`, `SCM_RIGHTS`, `AF_INET`, `AF_INET6` | IPC e rede | CarlIO: AF_UNIX stream e `SO_PEERCRED` PID/UID/GID implementados; SCM_RIGHTS e IPv6 pendentes; DS ainda não tem adaptador/runtime CarlIO; backend Linux de credenciais/timeouts ativo |
 | `SO_RCVTIMEO`, `SO_SNDTIMEO` | limitar E/S do IPC | CarlIO: timeouts por socket implementados; cobertura CPL3 integrada do daemon pendente |
 | `SO_REUSEPORT`, `TCP_NODELAY`, `epoll_*`/`io_uring` | operação de rede | não invocados |
 | `sendfile`, `splice` | transferência eficiente | não invocados |
@@ -57,9 +61,12 @@ ser provada no toolchain e runtime do kernel.
   rejeitar major incompatível e não inferir suporte a partir de `uid=0`.
 - O endpoint é `AF_UNIX/SOCK_STREAM`, com caminho absoluto resolvido no VFS.
   `bind` e `connect` recebem `sockaddr_un` limitado a 108 bytes incluindo NUL;
-  `listen` seguido de `accept4` cria um fd independente. O accept bloqueante
-  precisa ser acordável e interrompível; até o gate de VM, serviço deve usar
-  `poll`/`accept4` não bloqueante.
+  `listen` seguido de `accept4` cria um fd independente. No CarlIO atual, o
+  accept bloqueante estaciona a tarefa e acorda com a prontidão da fila; a
+  fixture CPL3 também comprovou timeout finito de 100 ms em fila vazia. A
+  interrupção por sinal não tem teste direto. O daemon atual ainda não está
+  ligado a esse transporte; até essa integração ser validada, o serviço deve
+  usar `poll`/`accept4` não bloqueante.
 - `getsockopt(SOL_SOCKET, SO_PEERCRED)` devolve exatamente 12 bytes em ordem
   nativa x86-64: `pid: i32`, `uid: u32`, `gid: u32`. O kernel captura os dados
   na conexão, não os aceita do cliente, e os mantém estáveis no fd aceito.

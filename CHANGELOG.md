@@ -23,6 +23,7 @@ Mudanças relevantes do Pegasus DS serão registradas aqui conforme
 - Gerador de configuração `pegasusds-install`, inventário `KERNEL_CONTRACT.md` e relatório STRIDE inicial.
 
 ### Alterado
+- Contrato CarlIO alinhado às provas CPL3 de AF_UNIX/SOCK_STREAM, accept acordável com timeout e SO_PEERCRED bilateral; integração do daemon SQLite e backend de volume protegido seguem pendentes.
 - O backend SQLite usa rusqlite 0.41.1 e exige SQLite 3.54.0 ou superior em execução antes de abrir o banco.
 - O IPC local aplica um prazo total de dois segundos para transmitir cada resposta após processar a operação.
 - Checklist inicial e índice por área facilitam a consulta ao contrato técnico em `AGENTS.md`.
