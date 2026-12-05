@@ -12,8 +12,10 @@ use std::{
 
 use pegasus_domain::{AttributeKey, AttributeValue, DirectoryName, ObjectId, Role};
 use pegasus_storage::{Directory, Error, Operation, Output, Request};
+use pegasus_sys::{KernelAbi, LinuxAbi};
 
 const REQUEST_LIMIT: usize = 1024;
+const CLIENT_TIMEOUT_MICROS: u64 = 2_000_000;
 const CLIENT_TIMEOUT: Duration = Duration::from_secs(2);
 
 #[derive(Default)]
@@ -33,8 +35,10 @@ impl Peers {
     }
 
     fn authenticate(&self, stream: &UnixStream) -> io::Result<Option<ObjectId>> {
-        let peer = rustix::net::sockopt::socket_peercred(stream)?;
-        Ok(self.0.get(&peer.uid.as_raw()).copied())
+        let peer = LinuxAbi
+            .peer_credentials(stream)
+            .map_err(|_| io::Error::other("SO_PEERCRED indisponível"))?;
+        Ok(self.0.get(&peer.uid).copied())
     }
 }
 
@@ -89,6 +93,9 @@ pub fn run() -> Result<(), &'static str> {
     for incoming in listener.incoming() {
         match incoming {
             Ok(mut stream) => {
+                LinuxAbi
+                    .set_socket_timeouts(&stream, CLIENT_TIMEOUT_MICROS, CLIENT_TIMEOUT_MICROS)
+                    .map_err(|_| "falha ao configurar timeout IPC")?;
                 let _ = serve_request(&mut directory, &peers, &mut stream);
             }
             Err(error) if error.kind() == io::ErrorKind::Interrupted => {}

@@ -7,12 +7,11 @@ Revisões de referência desta integração: CarlIO OS `3f467c4` (ABI kernel
 extensão `carlio_abi_version` (`0x43410002`); v1.0 é a versão mínima requerida.
 Revisões posteriores devem atualizar esta seção e repetir os gates CPL3.
 
-O `pegasus-sys` nomeia as operações necessárias de socket Unix, credenciais e
-timeout, mas seus backends permanecem fechados: não há transporte de syscalls
-implementado para o target CarlIO nem backend Linux real nesse crate. A
-implementação atual do daemon usa `std`/`rustix` no Linux. A interface tipada e
-o contrato estão definidos; portabilidade ABI do daemon para CarlIO continua
-pendente e não é anunciada como suporte.
+O `pegasus-sys` implementa no Linux a leitura de `SO_PEERCRED` e a aplicação
+de timeouts de socket com `rustix`; `pegasusd` usa essa fronteira para cada
+conexão aceita. `CarlioAbi` permanece fail-closed: não há transporte de
+syscalls nem target Rust/runtime do daemon integrado ao CarlIO. A integração
+funcional do daemon no CarlIO continua pendente e não é anunciada como suporte.
 
 ## Evidência histórica (não é gate da revisão atual)
 
@@ -39,8 +38,8 @@ imagem fixada, integração `SOCK_STREAM` e credenciais revisadas abaixo.
 | `mmap`, `munmap`, `mprotect` | nenhuma necessidade inicial; só após justificativa | não invocados |
 | `clone`, `futex`, `execve`, sinais | runtime/processos | não invocados diretamente pelo código Pegasus |
 | `getrandom`, `clock_gettime` | nonce, tokens e relógio | daemon Linux usa `rustix`/`std`; adaptador CarlIO indisponível |
-| `socket`, `bind`, `listen`, `accept4`, `connect` | LDAP/LDAPS e IPC local | CarlIO: IPv4 TCP parcial; AF_UNIX stream nomeado implementado no VFS in-memory; daemon DS ainda usa rustix no Linux |
-| `AF_UNIX`, `SO_PEERCRED`, `SCM_RIGHTS`, `AF_INET`, `AF_INET6` | IPC e rede | CarlIO: AF_UNIX stream e `SO_PEERCRED` PID/UID/GID implementados; SCM_RIGHTS e IPv6 pendentes; DS não tem adaptador CarlIO |
+| `socket`, `bind`, `listen`, `accept4`, `connect` | LDAP/LDAPS e IPC local | CarlIO: IPv4 TCP parcial; AF_UNIX stream nomeado implementado no VFS in-memory; daemon DS usa `pegasus-sys::LinuxAbi` sobre rustix para credenciais/timeouts |
+| `AF_UNIX`, `SO_PEERCRED`, `SCM_RIGHTS`, `AF_INET`, `AF_INET6` | IPC e rede | CarlIO: AF_UNIX stream e `SO_PEERCRED` PID/UID/GID implementados; SCM_RIGHTS e IPv6 pendentes; DS não tem adaptador CarlIO; backend Linux de credenciais/timeouts ativo |
 | `SO_RCVTIMEO`, `SO_SNDTIMEO` | limitar E/S do IPC | CarlIO: timeouts por socket implementados; cobertura CPL3 integrada do daemon pendente |
 | `SO_REUSEPORT`, `TCP_NODELAY`, `epoll_*`/`io_uring` | operação de rede | não invocados |
 | `sendfile`, `splice` | transferência eficiente | não invocados |

@@ -76,6 +76,8 @@ pub enum Operation {
 pub enum AbiError {
     /// O backend não implementa a operação ainda.
     Unsupported(Operation),
+    /// A host syscall failed while performing the requested operation.
+    HostFailure(Operation),
     /// A versão negociada não atende à versão mínima.
     IncompatibleVersion {
         required: AbiVersion,
@@ -87,6 +89,7 @@ impl fmt::Display for AbiError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Unsupported(operation) => write!(f, "unsupported ABI operation: {operation:?}"),
+            Self::HostFailure(operation) => write!(f, "host ABI operation failed: {operation:?}"),
             Self::IncompatibleVersion { required, found } => write!(
                 f,
                 "incompatible ABI version: required {}.{}, found {}.{}",
@@ -110,14 +113,14 @@ pub trait KernelAbi: Send + Sync {
     ///
     /// # Errors
     /// Retorna `Unsupported` se o backend não implementa `SO_PEERCRED`.
-    fn peer_credentials(&self, fd: i32) -> Result<PeerCredentials, AbiError>;
+    fn peer_credentials<Fd: std::os::fd::AsFd>(&self, fd: Fd) -> Result<PeerCredentials, AbiError>;
     /// Configura timeout finito de leitura e escrita em microssegundos.
     ///
     /// # Errors
     /// Retorna `Unsupported` se o backend não implementa opções de timeout.
     fn set_socket_timeouts(
         &self,
-        fd: i32,
+        fd: impl std::os::fd::AsFd,
         read_micros: u64,
         write_micros: u64,
     ) -> Result<(), AbiError>;
@@ -142,19 +145,45 @@ impl KernelAbi for LinuxAbi {
     fn version(&self) -> AbiVersion {
         AbiVersion { major: 0, minor: 1 }
     }
-    fn supports(&self, _operation: Operation) -> bool {
-        false
+    fn supports(&self, operation: Operation) -> bool {
+        matches!(
+            operation,
+            Operation::PeerCredentials | Operation::SocketTimeout
+        )
     }
-    fn peer_credentials(&self, _fd: i32) -> Result<PeerCredentials, AbiError> {
-        Err(AbiError::Unsupported(Operation::PeerCredentials))
+    fn peer_credentials<Fd: std::os::fd::AsFd>(&self, fd: Fd) -> Result<PeerCredentials, AbiError> {
+        let credentials = rustix::net::sockopt::socket_peercred(fd)
+            .map_err(|_| AbiError::HostFailure(Operation::PeerCredentials))?;
+        Ok(PeerCredentials {
+            pid: credentials.pid.as_raw_nonzero().get(),
+            uid: credentials.uid.as_raw(),
+            gid: credentials.gid.as_raw(),
+        })
     }
     fn set_socket_timeouts(
         &self,
-        _fd: i32,
-        _read_micros: u64,
-        _write_micros: u64,
+        fd: impl std::os::fd::AsFd,
+        read_micros: u64,
+        write_micros: u64,
     ) -> Result<(), AbiError> {
-        Err(AbiError::Unsupported(Operation::SocketTimeout))
+        use core::time::Duration;
+        use rustix::net::sockopt::{self, Timeout};
+
+        let previous_receive = sockopt::socket_timeout(&fd, Timeout::Recv)
+            .map_err(|_| AbiError::HostFailure(Operation::SocketTimeout))?;
+        sockopt::set_socket_timeout(&fd, Timeout::Recv, Some(Duration::from_micros(read_micros)))
+            .map_err(|_| AbiError::HostFailure(Operation::SocketTimeout))?;
+        if sockopt::set_socket_timeout(
+            &fd,
+            Timeout::Send,
+            Some(Duration::from_micros(write_micros)),
+        )
+        .is_err()
+        {
+            let _ = sockopt::set_socket_timeout(&fd, Timeout::Recv, previous_receive);
+            return Err(AbiError::HostFailure(Operation::SocketTimeout));
+        }
+        Ok(())
     }
 }
 
@@ -172,12 +201,15 @@ impl KernelAbi for CarlioAbi {
     fn supports(&self, _operation: Operation) -> bool {
         false
     }
-    fn peer_credentials(&self, _fd: i32) -> Result<PeerCredentials, AbiError> {
+    fn peer_credentials<Fd: std::os::fd::AsFd>(
+        &self,
+        _fd: Fd,
+    ) -> Result<PeerCredentials, AbiError> {
         Err(AbiError::Unsupported(Operation::PeerCredentials))
     }
     fn set_socket_timeouts(
         &self,
-        _fd: i32,
+        _fd: impl std::os::fd::AsFd,
         _read_micros: u64,
         _write_micros: u64,
     ) -> Result<(), AbiError> {
@@ -205,7 +237,7 @@ mod tests {
         assert!(!CarlioAbi.supports(Operation::Sandbox));
         assert_eq!(CarlioAbi.version(), AbiVersion { major: 0, minor: 0 });
         assert_eq!(
-            CarlioAbi.peer_credentials(3),
+            CarlioAbi.peer_credentials(std::os::unix::net::UnixStream::pair().unwrap().0),
             Err(AbiError::Unsupported(Operation::PeerCredentials))
         );
     }
@@ -220,6 +252,41 @@ mod tests {
                 required: REQUIRED_CARLIO_ABI,
                 found: AbiVersion { major: 2, minor: 0 },
             })
+        );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_backend_reads_peer_credentials_from_connected_socket() {
+        use std::os::unix::net::UnixStream;
+
+        let (client, server) = UnixStream::pair().unwrap();
+        let credentials = LinuxAbi.peer_credentials(&server).unwrap();
+        assert!(credentials.pid > 0);
+        assert_eq!(credentials.uid, rustix::process::geteuid().as_raw());
+        assert_eq!(credentials.gid, rustix::process::getegid().as_raw());
+        assert_eq!(LinuxAbi.peer_credentials(&client).unwrap(), credentials);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_backend_applies_receive_and_send_timeouts() {
+        use core::time::Duration;
+        use std::os::unix::net::UnixStream;
+
+        use rustix::net::sockopt::{self, Timeout};
+
+        let (client, _server) = UnixStream::pair().unwrap();
+        LinuxAbi
+            .set_socket_timeouts(&client, 125_000, 250_000)
+            .unwrap();
+        assert_eq!(
+            sockopt::socket_timeout(&client, Timeout::Recv).unwrap(),
+            Some(Duration::from_millis(125))
+        );
+        assert_eq!(
+            sockopt::socket_timeout(&client, Timeout::Send).unwrap(),
+            Some(Duration::from_millis(250))
         );
     }
 }

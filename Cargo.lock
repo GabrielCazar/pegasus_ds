@@ -130,6 +130,9 @@ dependencies = [
 [[package]]
 name = "pegasus-sys"
 version = "0.1.0"
+dependencies = [
+ "rustix",
+]
 
 [[package]]
 name = "pegasusd"
@@ -137,6 +140,7 @@ version = "0.1.0"
 dependencies = [
  "pegasus-domain",
  "pegasus-storage",
+ "pegasus-sys",
  "rustix",
 ]
 
