@@ -48,6 +48,19 @@ fn created(output: Result<Output, Error>) -> ObjectId {
     }
 }
 
+#[cfg(unix)]
+#[test]
+fn database_open_rejects_symbolic_links() {
+    let file = TestDatabase::new();
+    let database = file.path();
+    drop(Directory::open(&database).unwrap());
+    let alias = file.0.join("alias.sqlite3");
+    std::os::unix::fs::symlink(&database, &alias).unwrap();
+
+    assert!(matches!(Directory::open(alias), Err(Error::Storage)));
+    assert!(Directory::open(database).is_ok());
+}
+
 #[test]
 fn lifecycle_persists_and_group_membership_never_grants_authority() {
     let file = TestDatabase::new();

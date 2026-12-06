@@ -6,7 +6,7 @@ use std::{path::Path, time::Duration};
 use pegasus_domain::{Access, AttributeKey, AttributeValue, DirectoryName, ObjectId, Role};
 pub use pegasus_domain::{Group, Identity};
 use rusqlite::{
-    Connection, ErrorCode, OptionalExtension, Transaction, TransactionBehavior, params,
+    Connection, ErrorCode, OpenFlags, OptionalExtension, Transaction, TransactionBehavior, params,
 };
 
 const APPLICATION_ID: i32 = 0x5044_5331;
@@ -111,7 +111,10 @@ impl Directory {
         if rusqlite::version_number() < MINIMUM_SQLITE_VERSION {
             return Err(Error::Storage);
         }
-        let mut connection = Connection::open(path)?;
+        let mut connection = Connection::open_with_flags(
+            path,
+            OpenFlags::default() | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+        )?;
         connection.busy_timeout(Duration::from_secs(5))?;
         connection.execute_batch(
             "PRAGMA foreign_keys = ON; PRAGMA trusted_schema = OFF; PRAGMA synchronous = EXTRA; PRAGMA temp_store = MEMORY;",
