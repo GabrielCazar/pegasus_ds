@@ -14,6 +14,14 @@ local está integrado ao [pegasusd](services/pegasusd/README.md) por IPC
 autenticado no Linux. LDAP em rede, Kerberos, replicação e homologação no
 volume de destino seguem a matriz de gates.
 
+## Requisito de endereçamento do diretório
+
+O Pegasus DS deve fornecer IPv6 e IPv4. Cada indivíduo cadastrado deve ter
+exatamente um IPv6 canônico e exclusivo e um IPv4 representativo vinculado
+a esse IPv6. Consultas por qualquer um dos dois endereços devem identificar
+o mesmo indivíduo. O diretório deve rejeitar duplicidades e preservar o
+vínculo ao atualizar ou remover o cadastro.
+
 ## Estrutura inicial
 
 - `crates/protocol`: tipos e contratos internos versionados.
