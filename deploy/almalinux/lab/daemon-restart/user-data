@@ -1,0 +1,3 @@
+#cloud-config
+runcmd:
+  - [bash, -c, 'mkdir -p /mnt/lab; mount -o ro /dev/sr0 /mnt/lab; bash /mnt/lab/run.sh > /run/pegasus-lab.log 2>&1; result=$?; cat /run/pegasus-lab.log > /dev/ttyS0; echo PEGASUS_FIRST_BOOT_EXIT=$result > /dev/ttyS0; if [ "$result" = 0 ]; then reboot; else poweroff; fi']

@@ -1,0 +1,2 @@
+/usr/local/bin/labclient -- gen_context(system_u:object_r:labclient_exec_t,s0)
+/usr/local/bin/labblocked -- gen_context(system_u:object_r:labblocked_exec_t,s0)

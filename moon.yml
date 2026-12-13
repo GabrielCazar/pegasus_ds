@@ -1,0 +1,12 @@
+$schema: 'https://moonrepo.dev/schemas/project.json'
+language: 'rust'
+
+tasks:
+  build:
+    command: 'cargo build --locked --workspace'
+    options:
+      cache: false
+  test:
+    command: 'cargo test --locked --workspace --all-features'
+    options:
+      cache: false

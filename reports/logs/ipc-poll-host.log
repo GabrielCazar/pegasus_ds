@@ -1,0 +1,127 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.17s
+     Running unittests src/lib.rs (target/debug/build/pegasus-core/724b0725ee8917c9/out/pegasus_core-724b0725ee8917c9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/pegasus-domain/318319622c991aa0/out/pegasus_domain-318319622c991aa0)
+
+running 4 tests
+test tests::authorization_matrix_rejects_inactive_actors_and_cross_account_reads ... ok
+test tests::account_name_reports_typed_validation_errors ... ok
+test tests::canonical_names_are_idempotent_and_respect_byte_limits ... ok
+test tests::validates_names_attributes_and_ids ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/pegasus-integration/b4fc64010fc1bd94/out/pegasus_integration-b4fc64010fc1bd94)
+
+running 4 tests
+test tests::defaults_to_standalone ... ok
+test tests::invalid_value_is_rejected ... ok
+test tests::parses_opt_in_flags_and_comments ... ok
+test tests::unavailable_kernel_backend_falls_back ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/pegasus-ldap/7ca6a026b00bce3d/out/pegasus_ldap-7ca6a026b00bce3d)
+
+running 11 tests
+test framing::tests::reads_consecutive_frames_without_consuming_the_next ... ok
+test framing::tests::rejects_truncation_and_oversized_envelope ... ok
+test response::tests::checks_exact_frame_limit_and_invalid_inputs ... ok
+test response::tests::bind_and_search_done_match_ber_vectors ... ok
+test response::tests::rejects_excess_attributes_before_writing_an_entry ... ok
+test response::tests::search_entry_preserves_value_octets_and_supports_types_only ... ok
+test wire::tests::accepts_definite_long_form_and_bounds_attribute_count ... ok
+test wire::tests::rejects_truncation_trailing_data_and_invalid_values ... ok
+test wire::tests::reads_frame_boundaries_in_a_stream ... ok
+test wire::tests::decodes_bind_search_and_unbind ... ok
+test wire::tests::rejects_unnegotiated_controls_authentication_and_filters ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/pegasus-protocol/d053765318436455/out/pegasus_protocol-d053765318436455)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/pegasus-storage/046e6159db59ed49/out/pegasus_storage-046e6159db59ed49)
+
+running 4 tests
+test tests::concurrent_provisioners_commit_exactly_one_operator ... ok
+test tests::audit_failure_rolls_back_write_and_does_not_disclose_read ... ok
+test tests::migration_preserves_data_and_rolls_back_failed_ddl ... ok
+test tests::lifecycle_persists_and_group_membership_never_grants_authority ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src/lib.rs (target/debug/build/pegasus-sys/ed2f30bfa21ad96f/out/pegasus_sys-ed2f30bfa21ad96f)
+
+running 4 tests
+test tests::backends_fail_closed_until_implemented ... ok
+test tests::version_negotiation_accepts_compatible_minor_and_rejects_other_major ... ok
+test tests::linux_backend_reads_peer_credentials_from_connected_socket ... ok
+test tests::linux_backend_applies_receive_and_send_timeouts ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/pegasusd/0bc8e7cc612b57fe/out/pegasusd-0bc8e7cc612b57fe)
+
+running 3 tests
+test linux::tests::response_writer_rejects_writes_after_the_deadline ... ok
+test linux::tests::nonblocking_listener_waits_for_peer_and_accepts_blocking_stream ... ok
+test linux::tests::authenticated_peer_reaches_transactional_directory ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/main.rs (target/debug/build/pegasusds-install/4cec379d6f8ad494/out/pegasusds_install-4cec379d6f8ad494)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pegasus_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pegasus_domain
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pegasus_integration
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pegasus_ldap
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pegasus_protocol
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pegasus_storage
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pegasus_sys
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

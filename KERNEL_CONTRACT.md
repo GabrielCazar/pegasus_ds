@@ -11,11 +11,14 @@ A ABI v1 define chamadas Linux x86-64 e a
 extensão `carlio_abi_version` (`0x43410002`); v1.0 é a versão mínima requerida.
 Revisões posteriores devem atualizar esta seção e repetir os gates CPL3.
 
-O `pegasus-sys` implementa no Linux a leitura de `SO_PEERCRED` e a aplicação
-de timeouts de socket com `rustix`; `pegasusd` usa essa fronteira para cada
-conexão aceita. `CarlioAbi` permanece fail-closed: não há transporte de
-syscalls nem target Rust/runtime do daemon integrado ao CarlIO. A integração
-funcional do daemon no CarlIO continua pendente e não é anunciada como suporte.
+O `pegasus-sys` fornece o contrato `KernelAbi` usado pelo daemon para
+credenciais e timeouts iniciais de cada conexão. O executável Linux injeta
+`LinuxAbi`. O [executável de integração do Patmos](../integration/pegasusd-carlio/)
+injeta a implementação baseada em `libcarlio` e exige ABI v1 antes de
+executar o daemon. Esse ELF usa o runtime Linux GNU sobre a ABI de
+compatibilidade do CarlIO para SQLite, VFS e ciclo de vida dos sockets.
+O perfil autônomo `CarlioAbi` do `pegasus-sys` permanece fail-closed.
+A homologação requer volume protegido e execução do fluxo autenticado.
 
 ## Evidência histórica (não é gate da revisão atual)
 
@@ -63,10 +66,11 @@ ser provada no toolchain e runtime do kernel.
   `bind` e `connect` recebem `sockaddr_un` limitado a 108 bytes incluindo NUL;
   `listen` seguido de `accept4` cria um fd independente. No CarlIO atual, o
   accept bloqueante estaciona a tarefa e acorda com a prontidão da fila; a
-  fixture CPL3 também comprovou timeout finito de 100 ms em fila vazia. A
-  interrupção por sinal não tem teste direto. O daemon atual ainda não está
-  ligado a esse transporte; até essa integração ser validada, o serviço deve
-  usar `poll`/`accept4` não bloqueante.
+  fixture CPL3 comprovou timeout de 100 ms e retorno `EINTR` após `SIGALRM`
+  sem `SA_RESTART` em fila vazia. O daemon atual ainda não está
+  homologado com o volume protegido. O runtime do daemon espera prontidão com `poll`
+  e aceita conexões por um listener não bloqueante, repetindo a espera em
+  caso de interrupção ou se a prontidão desaparecer antes do accept.
 - `getsockopt(SOL_SOCKET, SO_PEERCRED)` devolve exatamente 12 bytes em ordem
   nativa x86-64: `pid: i32`, `uid: u32`, `gid: u32`. O kernel captura os dados
   na conexão, não os aceita do cliente, e os mantém estáveis no fd aceito.
@@ -96,6 +100,12 @@ e timeouts. O SQLite usa banco e journal persistentes com
 `journal_mode=DELETE` e `synchronous=EXTRA`. O backend atual exige SQLite
 3.54.0 ou superior. O fixture da revisão histórica exige nova homologação
 com o binário e a biblioteca atualizados.
+
+O daemon Linux exige que `statx` informe `STATX_MNT_ID` e que essa
+instância da montagem corresponda à entrada em `/proc/self/mountinfo`.
+O CarlIO ainda precisa fornecer uma identidade de montagem verificável
+para um backend protegido que atenda ao ADR 0002.
+[Regressão e Clippy no host](reports/logs/protected-volume-mount-id-host.log).
 
 [Recusa de bootstrap em CPL3 e evidências de ABI](../carlio-os/reports/fase-5-pegasusds.md#bootstrap-do-daemon-atual-em-cpl3)
 

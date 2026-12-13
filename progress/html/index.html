@@ -49,15 +49,18 @@
     <a href="../../../carlio-os/progress/esu.html#pegasus">ESU · integração de armazenamento</a>
   </nav>
   <article aria-labelledby="verified-progress">
-    <h2 id="verified-progress">Progresso registrado em 03/12/2026</h2>
-    <p><strong>0 de 8 fases concluídas.</strong> As fases 0, 1, 2 e 7 receberam entregas parciais.</p>
+    <h2 id="verified-progress">Progresso registrado em 06/12/2026</h2>
+    <p><strong>0 de 8 fases concluídas.</strong> O roadmap registra 20 de 45 itens marcados (44,4%).</p>
     <ul>
       <li>Domínio com 93,55% de cobertura de linhas e codec BER LDAP de Bind e Search validado no host.</li>
       <li>CI inicial, geração de SBOM, mapa de controles e guia de recuperação documentados.</li>
       <li>Diretório em memória validado em CPL3, em BIOS e UEFI, com uma árvore de desenvolvimento.</li>
       <li>Daemon de desenvolvimento validado no perfil dircache do CarlIO OS, em BIOS e UEFI no QEMU local e no NAS.</li>
+      <li>O daemon em CPL3 negociou a ABI nativa do CarlIO em BIOS e UEFI na estação e no NAS. O bootstrap recusou o volume antes de abrir o SQLite. <a href="../../../carlio-os/reports/fase-5-pegasusds.md#executável-de-integração-com-a-abi-nativa">Evidências CPL3</a>.</li>
+      <li>A regressão de espera em <code>poll</code> passou no host Linux. Em CPL3, o ELF recompilado confirmou a recusa por falta de volume protegido antes da abertura do listener, em BIOS e UEFI locais e no NAS cabeado. <a href="../../reports/abi-carlio-v1-20261205.md#espera-por-conexão-no-daemon-linux">Evidências</a>.</li>
+      <li>No AlmaLinux, as recusas por domínio e UID e a reabertura do volume LUKS2 com consulta autenticada passaram nos dois firmwares, na estação e no NAS. <a href="../../reports/homologacao-almalinux.md">Evidências da homologação</a>.</li>
     </ul>
-    <p>Próximos gates: fixar as revisões da integração, homologar o serviço e validar persistência transacional.</p>
+    <p>Próximos gates incluem admitir um volume protegido no CarlIO e validar autenticação, commit, reabertura e rollback sob falha. A homologação operacional ainda depende da custódia independente e dos ensaios com a carga prevista.</p>
     <a href="../../docs/IMPLEMENTATION_PHASES.md#evidências-de-validação">Ver revisões e evidências</a>
   </article>
   <div class="toolbar"><label for="filter">Exibir:</label><select id="filter"><option value="todas">Todas as fases</option><option value="pendentes">Pendentes</option><option value="concluidas">Concluídas</option></select><button id="reset" type="button">Limpar progresso local</button><span class="hint">Estados ficam salvos neste navegador.</span></div>

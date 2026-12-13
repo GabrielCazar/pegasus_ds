@@ -41,10 +41,48 @@
 O backend Linux do daemon usa a superfície `pegasus-sys` para credenciais e
 timeouts. A fixture do CarlIO comprova o transporte do socket Unix nomeado, o
 accept bloqueante acordável e `SO_PEERCRED` bilateral em BIOS/UEFI local e
-NAS/KVM; consulte [o relatório CPL3 do CarlIO](../../carlio-os/reports/fase-5-pegasusds.md#socket-unix-nomeado-e-so_peercred-em-cpl3) e os logs listados ali. O timeout finito do accept nomeado passou; a interrupção por sinal ainda não tem teste direto.
+NAS/KVM; consulte [o relatório CPL3 do CarlIO](../../carlio-os/reports/fase-5-pegasusds.md#socket-unix-nomeado-e-so_peercred-em-cpl3) e os logs listados ali. A prova direta de `accept4` nomeado verificou timeout com `EAGAIN`, interrupção por `SIGALRM` com `EINTR` e conexão posterior no mesmo listener.
 Isso não fecha a integração do daemon: ainda não existe adapter/runtime CarlIO
 usado pelo `pegasusd`, nem workload CPL3 do daemon atual. Também faltam os testes
 do daemon com UID permitido/negado, timeouts, fechamento limpo e persistência
 protegida. O teste positivo continua bloqueado até existir backend LUKS2 com
 SELinux enforcing ou backend equivalente formalmente aprovado. Portanto não
 declarar Pegasus DS operacional no CarlIO com base apenas na fixture do kernel.
+
+## Reteste CPL3 da revisão fixada
+
+O daemon do commit `01a0caa92a24e174b810503bd2109c4764cb8263` executou
+pela ABI Linux de CarlIO `7edea7dcb7cb4093bc9cc0f634caa8002c35db11`
+em BIOS e UEFI no QEMU local e no NAS cabeado. Todos os boots registraram
+a recusa de bootstrap por falta de volume protegido e saída com status 1.
+O transporte nativo e a reabertura do diretório após reboot continuam
+pendentes. [Logs locais, NAS e hashes](../../release/carlio-7edea7d/README.md#pegasus).
+
+## Opções de socket nativas na biblioteca CarlIO
+
+A `libcarlio` passou a negociar ABI v1 e chamar diretamente as syscalls
+de credenciais e timeouts de socket. A prova CPL3 valida a biblioteca
+com socketpair. O consumo por `pegasus-sys`, o listener do daemon e o
+volume protegido seguem como gates da integração.
+[Transporte e provas CPL3](../../carlio-os/reports/fase-5-pegasusds.md#opções-de-socket-por-syscall-na-libcarlio).
+
+## Espera por conexão no daemon Linux
+
+O listener não bloqueante do daemon estaciona em `poll` até a fila ficar
+pronta, repete a espera em caso de `EINTR` ou `EAGAIN` e atende a conexão
+em um stream bloqueante com timeout. Falha ao configurar os timeouts
+encerra aquela conexão. A regressão confirmou a fila vazia e a aceitação de
+um cliente concorrente em host Linux.
+[30 testes](logs/ipc-poll-host.log) · [Clippy](logs/ipc-poll-clippy.log).
+
+O ELF Linux GNU recompilado a partir de `01a0caa` com a alteração acima
+executou em CPL3 e recusou o bootstrap sem volume protegido, com status 1,
+em BIOS e UEFI no QEMU local e em KVM no NAS cabeado. A recusa ocorre antes
+da abertura do socket. O teste do listener em CPL3 requer um volume
+admitido pela política do daemon.
+[Hashes da ISO de diagnóstico e do ELF](../../carlio-os/reports/logs/pegasus-poll-cpl3.sha256) ·
+[BIOS local](../../carlio-os/reports/logs/pegasus-poll-local-bios.log) ·
+[UEFI local](../../carlio-os/reports/logs/pegasus-poll-local-uefi.log) ·
+[BIOS NAS](../../carlio-os/reports/logs/pegasus-poll-nas-bios.log) ·
+[UEFI NAS](../../carlio-os/reports/logs/pegasus-poll-nas-uefi.log) ·
+[Hash no NAS antes e depois](../../carlio-os/reports/logs/pegasus-poll-nas.log).

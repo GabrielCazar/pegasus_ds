@@ -1,11 +1,8 @@
 #![forbid(unsafe_code)]
 
-#[cfg(target_os = "linux")]
-mod linux;
-
 fn main() -> std::process::ExitCode {
     #[cfg(target_os = "linux")]
-    match linux::run() {
+    match pegasusd::run(&pegasus_sys::LinuxAbi) {
         Ok(()) => return std::process::ExitCode::SUCCESS,
         Err(reason) => eprintln!("pegasusd: {reason}"),
     }

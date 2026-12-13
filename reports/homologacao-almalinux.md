@@ -118,3 +118,31 @@ da regressão permanece pendente.
 
 [Hashes e marcadores do NAS](logs/ipc-prazo-nas-20261203.log) ·
 [Tentativas locais](logs/ipc-prazo-local-20261203.log)
+
+## Reabertura pelo daemon após reboot
+
+Em QEMU/KVM local com AlmaLinux 9.9, BIOS e UEFI, o daemon da revisão
+`8399a0b` abriu um volume LUKS2 montado sob SELinux enforcing. Um cliente
+autenticado por credencial do socket Unix criou o grupo `rebootprobe`.
+O daemon recusou um UID sem vínculo e o SELinux recusou um domínio sem
+permissão usando o mesmo UID. Desmontar o volume parou a unit. A VM
+reiniciou, reabriu o volume, subiu a unit no domínio `pegasusd_t` e o
+cliente autenticado consultou o grupo gravado. Cada firmware usou
+discos descartáveis próprios. Os dois boots de cada ensaio saíram com
+status zero.
+
+A fixture usa SQLite 3.54.1 e mantém a chave descartável no disco de
+sistema da VM para o segundo boot. A custódia externa fica em um ensaio
+separado. A fixture inicial esperava preservar a grafia mista do nome.
+A versão final compara o nome canônico e passou nos dois firmwares.
+
+- [Fixture](../deploy/almalinux/lab/daemon-restart/README.md) · [Hashes](logs/daemon-reabertura-artefatos.log) · [26 testes host](logs/daemon-reabertura-host.log)
+- [BIOS local](logs/daemon-reabertura-alma-bios.log) · [UEFI local](logs/daemon-reabertura-alma-uefi.log)
+- NAS cabeado, QEMU/KVM em BIOS e UEFI. Em 04/12, a fixture final passou
+  após a recuperação do espaço em `/tmp`. A ISO e a base AlmaLinux
+  tiveram hashes iguais na estação e no NAS. Os dois boots em cada
+  firmware saíram com status zero, com montagem LUKS2, SELinux enforcing,
+  recusas por domínio e UID e consulta autenticada ao grupo após reboot.
+  [Resumo e hashes](logs/daemon-reabertura-nas-20261205-014245.txt) ·
+  [BIOS](logs/daemon-reabertura-nas-20261205-014245-bios.log) ·
+  [UEFI](logs/daemon-reabertura-nas-20261205-014245-uefi.log)

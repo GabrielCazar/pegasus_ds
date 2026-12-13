@@ -12,7 +12,9 @@ use std::{
 
 use pegasus_domain::{AttributeKey, AttributeValue, DirectoryName, ObjectId, Role};
 use pegasus_storage::{Directory, Error, Operation, Output, Request};
-use pegasus_sys::{KernelAbi, LinuxAbi};
+use pegasus_sys::KernelAbi;
+use rustix::event::{PollFd, PollFlags, poll};
+use rustix::fs::{AtFlags, CWD, StatxFlags, statx};
 
 const REQUEST_LIMIT: usize = 1024;
 const CLIENT_TIMEOUT_MICROS: u64 = 2_000_000;
@@ -34,15 +36,23 @@ impl Peers {
         (!peers.is_empty()).then_some(Self(peers))
     }
 
-    fn authenticate(&self, stream: &UnixStream) -> io::Result<Option<ObjectId>> {
-        let peer = LinuxAbi
+    fn authenticate(
+        &self,
+        abi: &impl KernelAbi,
+        stream: &UnixStream,
+    ) -> io::Result<Option<ObjectId>> {
+        let peer = abi
             .peer_credentials(stream)
             .map_err(|_| io::Error::other("SO_PEERCRED indisponível"))?;
         Ok(self.0.get(&peer.uid).copied())
     }
 }
 
-pub fn run() -> Result<(), &'static str> {
+/// Executa o provisionamento ou atende o socket local com a ABI informada.
+///
+/// # Errors
+/// Retorna erro quando a configuração, o volume, o banco ou o listener falha.
+pub fn run(abi: &impl KernelAbi) -> Result<(), &'static str> {
     let mut args = env::args_os().skip(1);
     let usage = "uso: pegasusd bootstrap VOLUME UUID NOME | serve VOLUME UUID SOCKET UID=ID [...]";
     let command = args.next().ok_or(usage)?;
@@ -88,21 +98,46 @@ pub fn run() -> Result<(), &'static str> {
 
     let mut directory = open(&database)?;
     let listener = UnixListener::bind(&socket).map_err(|_| "falha ao abrir socket local")?;
+    listener
+        .set_nonblocking(true)
+        .map_err(|_| "falha ao configurar o listener IPC")?;
     fs::set_permissions(&socket, fs::Permissions::from_mode(0o660))
         .map_err(|_| "falha ao aplicar permissões IPC")?;
-    for incoming in listener.incoming() {
-        match incoming {
-            Ok(mut stream) => {
-                LinuxAbi
-                    .set_socket_timeouts(&stream, CLIENT_TIMEOUT_MICROS, CLIENT_TIMEOUT_MICROS)
-                    .map_err(|_| "falha ao configurar timeout IPC")?;
-                let _ = serve_request(&mut directory, &peers, &mut stream);
-            }
-            Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
-            Err(_) => return Err("falha ao aceitar conexão IPC"),
+    loop {
+        let mut stream = wait_for_peer(&listener).map_err(|_| "falha ao aceitar conexão IPC")?;
+        if abi
+            .set_socket_timeouts(&stream, CLIENT_TIMEOUT_MICROS, CLIENT_TIMEOUT_MICROS)
+            .is_ok()
+        {
+            let _ = serve_request(abi, &mut directory, &peers, &mut stream);
         }
     }
-    Ok(())
+}
+
+fn wait_for_peer(listener: &UnixListener) -> io::Result<UnixStream> {
+    let mut readiness = [PollFd::new(listener, PollFlags::IN)];
+    loop {
+        match poll(&mut readiness, None) {
+            Err(rustix::io::Errno::INTR) => continue,
+            Err(error) => return Err(error.into()),
+            Ok(_) => {}
+        }
+        if readiness[0]
+            .revents()
+            .intersects(PollFlags::ERR | PollFlags::HUP | PollFlags::NVAL)
+        {
+            return Err(io::Error::other("listener IPC indisponível"));
+        }
+        match listener.accept() {
+            Ok((stream, _)) => return Ok(stream),
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
+                ) => {}
+            Err(error) => return Err(error),
+        }
+    }
 }
 
 fn validate_volume(path: &Path, uuid: &str) -> Result<(), &'static str> {
@@ -132,15 +167,27 @@ fn validate_volume(path: &Path, uuid: &str) -> Result<(), &'static str> {
     {
         return Err(denied);
     }
-    let dev = metadata.dev();
-    let device = format!("{}:{}", rustix::fs::major(dev), rustix::fs::minor(dev));
+    // An overmount can share the same device number as the expected mount.
+    let mount = statx(
+        CWD,
+        path,
+        AtFlags::SYMLINK_NOFOLLOW,
+        StatxFlags::MNT_ID | StatxFlags::BASIC_STATS,
+    )
+    .map_err(|_| denied)?;
+    if mount.stx_mask & StatxFlags::MNT_ID.bits() == 0
+        || (mount.stx_dev_major, mount.stx_dev_minor)
+            != (
+                rustix::fs::major(metadata.dev()),
+                rustix::fs::minor(metadata.dev()),
+            )
+        || mount.stx_ino != metadata.ino()
+    {
+        return Err(denied);
+    }
+    let device = format!("{}:{}", mount.stx_dev_major, mount.stx_dev_minor);
     let mounts = fs::read_to_string("/proc/self/mountinfo").map_err(|_| denied)?;
-    if !mounts.lines().any(|line| {
-        let mut fields = line.split_ascii_whitespace().skip(2);
-        fields.next() == Some(device.as_str())
-            && fields.next() == Some("/")
-            && fields.next() == Some(mountpoint)
-    }) {
+    if !matches_mount(&mounts, mount.stx_mnt_id, &device, mountpoint) {
         return Err(denied);
     }
     let actual =
@@ -149,6 +196,16 @@ fn validate_volume(path: &Path, uuid: &str) -> Result<(), &'static str> {
         return Err(denied);
     }
     Ok(())
+}
+
+fn matches_mount(mounts: &str, mount_id: u64, device: &str, mountpoint: &str) -> bool {
+    mounts.lines().any(|line| {
+        let mut fields = line.split_ascii_whitespace();
+        fields.next().and_then(|field| field.parse().ok()) == Some(mount_id)
+            && fields.nth(1) == Some(device)
+            && fields.next() == Some("/")
+            && fields.next() == Some(mountpoint)
+    })
 }
 
 fn check_database_path(database: &Path) -> Result<(), &'static str> {
@@ -182,11 +239,12 @@ fn correlation() -> io::Result<u128> {
 }
 
 fn serve_request(
+    abi: &impl KernelAbi,
     directory: &mut Directory,
     peers: &Peers,
     stream: &mut UnixStream,
 ) -> io::Result<()> {
-    let actor = peers.authenticate(stream)?;
+    let actor = peers.authenticate(abi, stream)?;
     let id = correlation()?;
     let request = Request::from_verified_transport(id, actor);
     let result = if actor.is_none() {
@@ -388,6 +446,37 @@ mod tests {
     use super::*;
 
     #[test]
+    fn volume_matches_the_resolved_mount_instance() {
+        let mounts = "42 1 253:0 / /data rw - ext4 /dev/dm-0 rw\n\
+                      43 42 253:0 /alternate /data rw - ext4 /dev/dm-0 rw";
+        assert!(matches_mount(mounts, 42, "253:0", "/data"));
+        assert!(!matches_mount(mounts, 43, "253:0", "/data"));
+        assert!(!matches_mount(mounts, 42, "253:1", "/data"));
+    }
+
+    #[test]
+    fn nonblocking_listener_waits_for_peer_and_accepts_blocking_stream() {
+        let path = env::temp_dir().join(format!("pegasusd-{:032x}", correlation().unwrap()));
+        fs::DirBuilder::new().mode(0o700).create(&path).unwrap();
+        let socket = path.join("ipc");
+        let listener = UnixListener::bind(&socket).unwrap();
+        listener.set_nonblocking(true).unwrap();
+        assert_eq!(
+            listener.accept().unwrap_err().kind(),
+            io::ErrorKind::WouldBlock
+        );
+        let client = std::thread::spawn(move || UnixStream::connect(socket).unwrap());
+        let stream = wait_for_peer(&listener).unwrap();
+        assert!(
+            !rustix::fs::fcntl_getfl(&stream)
+                .unwrap()
+                .contains(rustix::fs::OFlags::NONBLOCK)
+        );
+        client.join().unwrap();
+        fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
     fn response_writer_rejects_writes_after_the_deadline() {
         let (server, _) = UnixStream::pair().unwrap();
         let mut writer = ResponseWriter {
@@ -462,7 +551,7 @@ mod tests {
     fn exchange(directory: &mut Directory, peers: &Peers, payload: &[u8]) -> String {
         let (mut server, mut client) = UnixStream::pair().unwrap();
         client.write_all(payload).unwrap();
-        serve_request(directory, peers, &mut server).unwrap();
+        serve_request(&pegasus_sys::LinuxAbi, directory, peers, &mut server).unwrap();
         drop(server);
         let mut response = String::new();
         std::io::BufRead::read_line(&mut BufReader::new(client), &mut response).unwrap();
