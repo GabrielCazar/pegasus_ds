@@ -1,6 +1,9 @@
 # pegasus-domain
 
-Regras puras do domínio de identidades. Não contém transporte, persistência,
-acesso ao sistema operacional, código `unsafe` ou integração com kernel.
-Validações de entrada de rede e autorização completa serão adicionadas em
-fases posteriores.
+Regras puras de identidades. A crate valida IDs, nomes de diretório e
+atributos de perfil e avalia a política local baseada em papel, estado e
+operação. Preserva `AccountName` para os consumidores existentes.
+O transporte deve autenticar o ator e o armazenamento deve verificar seu
+estado persistido antes de aplicar a política.
+
+Execute `cargo test -p pegasus-domain` para validar as regras de entrada.

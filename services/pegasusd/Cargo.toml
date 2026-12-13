@@ -5,9 +5,11 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
-[dependencies]
-pegasus-domain = { path = "../../crates/domain" }
-pegasus-protocol = { path = "../../crates/protocol" }
-
 [lints]
 workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+pegasus-domain = { path = "../../crates/domain" }
+pegasus-storage = { path = "../../crates/storage" }
+rustix = { version = "1.1", features = ["event", "fs", "net", "process", "rand"] }
+pegasus-sys = { path = "../../crates/pegasus-sys" }

@@ -1,0 +1,51 @@
+name: Validação do Pegasus DS
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Preparar ambiente
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y pkg-config
+          rustup show
+          sqlite_prefix="$RUNNER_TEMP/sqlite"
+          curl -fLSs --max-time 60 https://sqlite.org/2026/sqlite-autoconf-3540100.tar.gz -o "$RUNNER_TEMP/sqlite.tar.gz"
+          echo "926ef8d3eab93fbf6e06011901273eec076b25594a4e1cdadd50c987f4f6d64e  $RUNNER_TEMP/sqlite.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/sqlite.tar.gz" -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/sqlite-autoconf-3540100"
+          ./configure --prefix="$sqlite_prefix" --disable-static --soname=0
+          make -j2 install-dll install-headers install-pc
+          echo "PKG_CONFIG_PATH=$sqlite_prefix/lib/pkgconfig" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$sqlite_prefix/lib" >> "$GITHUB_ENV"
+      - name: Formatação
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+      - name: Testes
+        run: cargo test --locked --workspace --all-features
+      - name: Auditoria das dependências
+        run: |
+          cargo install --locked cargo-deny --version 0.22.2
+          cargo deny --locked --workspace --all-features --target x86_64-unknown-linux-gnu check
+      - name: Build de release e SBOM
+        run: |
+          cargo install --locked cargo-cyclonedx --version 0.5.9
+          bash scripts/build-candidate.sh
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: pegasus-ds-candidato-linux-${{ github.sha }}
+          path: target/ci-candidate/
+          if-no-files-found: error

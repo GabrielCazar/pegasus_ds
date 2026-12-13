@@ -1,0 +1,20 @@
+policy_module(labclient, 1.0.0)
+
+gen_require(`
+    type pegasusd_t, pegasusd_runtime_t;
+')
+
+type labclient_t;
+type labclient_exec_t;
+init_daemon_domain(labclient_t, labclient_exec_t)
+
+type labblocked_t;
+type labblocked_exec_t;
+init_daemon_domain(labblocked_t, labblocked_exec_t)
+
+allow labclient_t self:unix_stream_socket create_stream_socket_perms;
+allow labblocked_t self:unix_stream_socket create_stream_socket_perms;
+files_search_pids(labblocked_t)
+allow labblocked_t pegasusd_runtime_t:dir search;
+allow labblocked_t pegasusd_runtime_t:sock_file write;
+pegasusd_stream_connect(labclient_t)

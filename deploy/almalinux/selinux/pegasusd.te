@@ -1,0 +1,33 @@
+policy_module(pegasusd, 1.0.0)
+
+gen_require(`
+    type init_t;
+')
+
+type pegasusd_t;
+type pegasusd_exec_t;
+init_daemon_domain(pegasusd_t, pegasusd_exec_t)
+
+# A unit mantém NoNewPrivileges durante a transição de domínio pelo systemd.
+allow init_t pegasusd_t:process2 nnp_transition;
+
+type pegasusd_data_t;
+files_type(pegasusd_data_t)
+
+type pegasusd_runtime_t;
+files_pid_file(pegasusd_runtime_t)
+
+# SQLite cria e remove o rollback journal no mesmo volume do banco.
+allow pegasusd_t pegasusd_data_t:dir { getattr search write add_name remove_name };
+manage_files_pattern(pegasusd_t, pegasusd_data_t, pegasusd_data_t)
+
+# Somente o socket é criado pelo daemon. O diretório é criado pelo systemd.
+manage_sock_files_pattern(pegasusd_t, pegasusd_runtime_t, pegasusd_runtime_t)
+allow pegasusd_t self:unix_stream_socket create_stream_socket_perms;
+
+# Leitura do mountinfo, do UUID dm-crypt e do estado enforcing.
+kernel_read_system_state(pegasusd_t)
+dev_read_sysfs(pegasusd_t)
+selinux_get_enforce_mode(pegasusd_t)
+files_search_var(pegasusd_t)
+files_search_pids(pegasusd_t)

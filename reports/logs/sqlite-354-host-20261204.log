@@ -1,0 +1,33 @@
+2026-12-04 | Pegasus DS | árvore local sobre af95e1d
+Rust 1.100.0 | x86_64-unknown-linux-gnu
+Lockfile: rusqlite 0.41.1, libsqlite3-sys 0.39.1.
+
+cargo fmt --all --check: OK
+cargo clippy --offline --locked --workspace --all-targets --all-features -- -D warnings: OK
+cargo test --offline --locked --workspace --all-features: 26 passaram.
+cargo deny --offline --locked --workspace --all-features --target x86_64-unknown-linux-gnu check:
+advisories ok, bans ok, licenses ok, sources ok
+Avisos de dependências internas por caminho. RUSTSEC-2026-0459 ausente.
+Auditoria sem --target: advisories ok, bans ok, licenses FAILED, sources ok.
+Unicode-3.0 de unicode-ident 1.0.27 no grafo transitivo de sqlite-wasm-rs.
+
+Sonda isolada chamou Directory::open em caminhos sintéticos novos.
+SQLite 3.54.0 do host: abriu e reabriu o banco.
+SQLite 3.50.2 do perfil anterior de homologação: Error::Storage e arquivo ausente.
+
+SQLite 3.54.1 compilado localmente do arquivo oficial:
+SHA-256 do arquivo: 926ef8d3eab93fbf6e06011901273eec076b25594a4e1cdadd50c987f4f6d64e
+SHA3-256 de sqlite3.c: e2b869d3003b33c942b7dd7063604fbc53553e1b66609570df39b9b7b558ee81
+SONAME: libsqlite3.so.0
+Suíte do workspace com SQLite 3.54.1: 26 passaram.
+Sonda com SQLite 3.54.1: banco reaberto.
+Candidato: dois builds limpos com executáveis idênticos, dois SBOMs e cinco SHA-256 conferidos.
+ldd resolveu libsqlite3.so.0 da instalação 3.54.1 do ensaio.
+SHA-256 do pegasusd: c23cd24cfcbc383c9606353983d9b59875eff39cf0846660c7c93a7a7ef423c8
+SHA-256 da biblioteca carregada: bb5d05d459fef67f4050b32b800bd0f16294234547dac70bb16f9c838fce3d4b
+Pipeline validado localmente. Execução no provedor pendente.
+
+NAS pendente para o binário atualizado:
+nas-cabo: conexão SSH expirou.
+nas-wifi: sem rota para o host.
+O host local não expõe /dev/kvm.

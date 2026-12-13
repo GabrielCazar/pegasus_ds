@@ -1,0 +1,17 @@
+## <summary>Diretório local Pegasus DS.</summary>
+
+########################################
+## <summary>
+## Permite a um domínio cliente conectar ao socket local.
+## </summary>
+## <param name="domain">
+## <summary>Domínio SELinux do cliente.</summary>
+## </param>
+interface(`pegasusd_stream_connect', `
+    gen_require(`
+        type pegasusd_t, pegasusd_runtime_t;
+    ')
+
+    files_search_pids($1)
+    stream_connect_pattern($1, pegasusd_runtime_t, pegasusd_runtime_t, pegasusd_t)
+')

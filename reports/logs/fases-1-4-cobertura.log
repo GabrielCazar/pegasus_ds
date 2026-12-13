@@ -1,0 +1,24 @@
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+   Compiling pegasus-domain v0.1.0 (/home/gabriel/Work/Patmos/pegasus_ds/crates/domain)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.70s
+     Running unittests src/lib.rs (/tmp/pegasus-ds-coverage.8Nz7rQ/target/debug/build/pegasus-domain/5c3b35d3c43a1afd/out/pegasus_domain-5c3b35d3c43a1afd)
+
+running 4 tests
+test tests::account_name_reports_typed_validation_errors ... ok
+test tests::authorization_matrix_rejects_inactive_actors_and_cross_account_reads ... ok
+test tests::validates_names_attributes_and_ids ... ok
+test tests::canonical_names_are_idempotent_and_respect_byte_limits ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pegasus_domain
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+Filename                                                          Regions    Missed Regions     Cover   Functions  Missed Functions  Executed       Lines      Missed Lines     Cover    Branches   Missed Branches     Cover
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+/home/gabriel/Work/Patmos/pegasus_ds/crates/domain/src/lib.rs         169                 8    95.27%          16                 2    87.50%         124                 8    93.55%           0                 0         -
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+TOTAL                                                                 169                 8    95.27%          16                 2    87.50%         124                 8    93.55%           0                 0         -
