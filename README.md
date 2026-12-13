@@ -1,3 +1,4 @@
+![Logo Principal](./PegasusDS%20Logo.jpg)
 # Pegasus DS
 
 Servidor corporativo de diretório em desenvolvimento, com Core em userspace e

@@ -1,0 +1,11 @@
+53M	/tmp/carlioos-ds-restart.F7vDa9XM
+0	/tmp/carlioos-ds-restart.hHZXntFk
+0	/tmp/carlioos-ds-native.YFXD0OvG
+Filesystem      Size  Used Avail Use% Mounted on
+tmpfs           3.9G  3.1G  781M  80% /tmp
+[    0.691743] VFS: Disk quotas dquot_6.6.0
+[    4.427209] SGI XFS with ACLs, security attributes, scrub, quota, no debug enabled
+PEGASUS_FIRST_BOOT_EXIT=135
+
+Envio da fixture final: scp: write remote "/tmp/carlioos-ds-restart.hHZXntFk/seed.iso": Failure
+Envio da fixture CarlIO: scp: write remote "/tmp/carlioos-ds-native.YFXD0OvG/native.tgz": Failure
